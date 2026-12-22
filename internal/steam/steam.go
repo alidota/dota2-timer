@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -105,14 +106,17 @@ func read(path string) Tree {
 
 type Install struct{ Steam, Game string }
 
-func file(p string) bool         { i, e := os.Stat(p); return e == nil && i.Mode().IsRegular() }
-func valid(root string) bool     { return file(filepath.Join(root, "game", "bin", "win64", "dota2.exe")) }
+func file(p string) bool     { i, e := os.Stat(p); return e == nil && i.Mode().IsRegular() }
+func valid(root string) bool { return file(filepath.Join(root, "game", "bin", "win64", "dota2.exe")) }
+func localAbsolute(p string) bool {
+	return filepath.IsAbs(p) && !strings.HasPrefix(filepath.ToSlash(p), "//")
+}
 func Find(manual string) Install { return discover(manual, roots()) }
 func discover(manual string, auto []string) Install {
 	var found Install
 	var libs []string
 	var candidates []string
-	if filepath.IsAbs(manual) {
+	if localAbsolute(manual) {
 		for p := filepath.Clean(manual); p != filepath.Dir(p); p = filepath.Dir(p) {
 			candidates = append(candidates, p)
 			if valid(p) {
@@ -121,14 +125,14 @@ func discover(manual string, auto []string) Install {
 		}
 	}
 	for _, p := range append(candidates, auto...) {
-		if !filepath.IsAbs(p) {
+		if !localAbsolute(p) {
 			continue
 		}
 		exe := filepath.Join(p, "steam.exe")
-		if found.Steam == "" && file(exe) {
+		if found.Steam == "" && file(exe) && (slices.Contains(auto, p) || file(filepath.Join(p, "steamapps", "libraryfolders.vdf"))) {
 			found.Steam = exe
 		}
-		if manual != "" && !contains(candidates, p) {
+		if manual != "" && !slices.Contains(candidates, p) {
 			continue
 		}
 		apps := filepath.Join(p, "steamapps")
@@ -141,7 +145,7 @@ func discover(manual string, auto []string) Install {
 			if path == "" {
 				path = v.Children["path"].Value
 			}
-			if filepath.IsAbs(path) {
+			if localAbsolute(path) {
 				libs = append(libs, path)
 			}
 		}
@@ -162,12 +166,4 @@ func discover(manual string, auto []string) Install {
 		}
 	}
 	return found
-}
-func contains(list []string, p string) bool {
-	for _, v := range list {
-		if p == v {
-			return true
-		}
-	}
-	return false
 }

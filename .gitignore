@@ -53,3 +53,6 @@ recordings/
 .env.*
 *.jsonl
 .DS_Store
+.pnpm-store/
+*.replay
+!testdata/match.replay

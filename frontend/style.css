@@ -67,3 +67,25 @@ header button {
 	background: #b8ebd4;
 	color: #142622;
 }
+.timeline {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 20px;
+}
+.timeline > div {
+	max-height: 165px;
+	overflow: auto;
+}
+time {
+	font-variant-numeric: tabular-nums;
+	color: #a3dfc6;
+}
+summary {
+	cursor: pointer;
+}
+textarea {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
+	font-family: monospace;
+}

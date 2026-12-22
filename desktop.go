@@ -13,11 +13,15 @@ import (
 	"time"
 	"timer/internal/gsi"
 	"timer/internal/match"
+	"timer/internal/reminder"
 	"timer/internal/replay"
 	"timer/internal/steam"
 )
 
 type View struct {
+	Version           string
+	Next, History     []reminder.Event
+	Demo              bool
 	Match             match.State
 	Setup             gsi.SetupStatus
 	Install           steam.Install
@@ -26,6 +30,9 @@ type View struct {
 	Revision          int
 }
 type Desktop struct {
+	engine      reminder.Engine
+	frames      []frame
+	cursor      int
 	mu          sync.Mutex
 	v           View
 	dir, token  string
@@ -48,13 +55,18 @@ func (d *Desktop) begin() {
 	d.stop = make(chan struct{})
 	d.v.Match.Connection = match.Waiting
 	d.v.Match.Phase = match.Unknown
+	d.load()
+	if d.v.Demo {
+		d.demo()
+		return
+	}
 	var e error
 	d.token, e = gsi.Token(d.dir)
 	if e != nil {
 		d.v.Listener = "令牌文件不可用"
 		return
 	}
-	d.listen()
+	d.listen(gsi.Address)
 	manual, _ := os.ReadFile(filepath.Join(d.dir, "location"))
 	d.discover(string(manual))
 	if d.v.Install.Game == "" && len(manual) > 0 {
@@ -79,11 +91,11 @@ func (d *Desktop) begin() {
 		}
 	})
 }
-func (d *Desktop) listen() {
+func (d *Desktop) listen(address string) {
 	if d.server != nil || d.token == "" {
 		return
 	}
-	ln, e := net.Listen("tcp4", gsi.Address)
+	ln, e := net.Listen("tcp4", address)
 	if e != nil {
 		d.v.Listener = "监听失败，请检查端口占用后重新发现"
 		slog.Warn("listen failed")
@@ -102,7 +114,7 @@ func (d *Desktop) listen() {
 		d.advance(now, &p)
 	})
 	d.server = srv
-	d.v.Listener = gsi.Address
+	d.v.Listener = ln.Addr().String()
 	d.wg.Go(func() {
 		if e := srv.Serve(ln); e != nil && !errors.Is(e, http.ErrServerClosed) {
 			d.mu.Lock()
@@ -117,6 +129,9 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 	s := &d.v.Match
 	before := *s
 	s.Tick(now)
+	if s.Connection == match.Stale {
+		d.engine.Break()
+	}
 	if p != nil {
 		s.Update(*p, now)
 	}
@@ -127,6 +142,16 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 		before.Clock = s.Clock
 	}
 	if before.Connection != s.Connection || before.Clock != s.Clock || before.Phase != s.Phase || before.Mode != s.Mode || before.Session != s.Session {
+		due, next := d.engine.Step(*s)
+		d.v.Next = next
+		if before.Session != s.Session {
+			d.v.History = nil
+		}
+		if len(due) > 0 {
+			history := append(due, d.v.History...)
+			d.v.History = history[:min(len(history), 30)]
+			slog.Info("reminders", "count", len(due))
+		}
 		d.publish()
 	}
 }
@@ -167,17 +192,32 @@ func (d *Desktop) finish() {
 func (d *Desktop) Action(op, path string) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	defer d.publish()
+	select {
+	case <-d.stop:
+		return errors.New("应用正在退出")
+	default:
+	}
 	d.v.Message = ""
+	if d.v.Demo {
+		if op != "step" {
+			return errors.New("离线回放中")
+		}
+		d.step()
+		return nil
+	}
+	defer d.publish()
 	switch op {
 	case "discover":
-		d.listen()
+		d.listen(gsi.Address)
 		d.discover(path)
 		if d.v.Install.Game == "" {
 			return errors.New("未找到游戏，请输入完整安装目录")
 		}
 		return os.WriteFile(filepath.Join(d.dir, "location"), []byte(path), 0600)
 	case "install", "remove":
+		if op == "install" && d.server == nil {
+			return errors.New("请先解决监听错误，再安装 GSI")
+		}
 		marker := filepath.Join(d.dir, "disabled")
 		if op == "remove" {
 			if e := os.WriteFile(marker, nil, 0600); e != nil {
@@ -188,6 +228,9 @@ func (d *Desktop) Action(op, path string) error {
 		}
 		d.configure(op)
 	case "launch":
+		if d.server == nil || d.v.Setup != gsi.Ready {
+			return errors.New("请先检查监听状态并安装或修复 GSI")
+		}
 		running, e := steam.Running()
 		if e != nil {
 			return e
@@ -208,7 +251,7 @@ func (d *Desktop) Action(op, path string) error {
 			d.finish()
 			return nil
 		}
-		f, e := os.OpenFile(filepath.Join(d.dir, time.Now().Format("20060102-150405")+".jsonl"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		f, e := os.OpenFile(filepath.Join(d.dir, time.Now().Format("20060102-150405")+".replay"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 		if e != nil {
 			return e
 		}

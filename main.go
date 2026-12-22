@@ -28,9 +28,13 @@ func main() {
 	var w *application.WebviewWindow
 	show := func() { <-ready; w.Show(); w.Restore(); w.Focus() }
 	d := &Desktop{dir: dir}
+	d.v.Demo = len(os.Args) > 1 && os.Args[1] == "--demo"
 	app := application.New(application.Options{
-		Services: []application.Service{application.NewService(d)},
-		Name:     "Dota Timer", Assets: application.AssetOptions{Handler: application.BundledAssetFileServer(assets)}, SingleInstance: &application.SingleInstanceOptions{UniqueID: "io.dotatimer.desktop", OnSecondInstanceLaunch: func(application.SecondInstanceData) { go show() }}, OnShutdown: func() { d.close(); slog.Info("shutdown") }})
+		Services:       []application.Service{application.NewService(d)},
+		Name:           "Dota Timer",
+		Assets:         application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
+		SingleInstance: &application.SingleInstanceOptions{UniqueID: "io.dotatimer.desktop", OnSecondInstanceLaunch: func(application.SecondInstanceData) { go show() }},
+		OnShutdown:     func() { d.close(); slog.Info("shutdown") }})
 	w = app.Window.NewWithOptions(application.WebviewWindowOptions{Title: "Dota Timer · " + version, Width: 960, Height: 760, URL: "/"})
 	close(ready)
 	w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) { e.Cancel(); w.Hide() })

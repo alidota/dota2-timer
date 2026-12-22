@@ -1,0 +1,269 @@
+{
+  "Version": "7.42-dev.1",
+  "Rules": [
+    {
+      "ID": "neutral",
+      "Name": "野怪刷新窗口",
+      "Clip": "neutral",
+      "Type": "recurring",
+      "Start": 60,
+      "Interval": 60,
+      "Roles": [
+        "core"
+      ],
+      "Before": [
+        15,
+        0
+      ],
+      "Late": 1,
+      "Priority": 20,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": true
+    },
+    {
+      "ID": "rune.water",
+      "Name": "水符",
+      "Clip": "rune.water",
+      "Type": "list",
+      "Start": 120,
+      "Interval": 0,
+      "Roles": [
+        "mid"
+      ],
+      "Before": [
+        15,
+        0
+      ],
+      "Late": 2,
+      "Priority": 50,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": true,
+      "Times": [
+        120,
+        240
+      ]
+    },
+    {
+      "ID": "rune.power",
+      "Name": "强化符",
+      "Clip": "rune.power",
+      "Type": "recurring",
+      "Start": 360,
+      "Interval": 120,
+      "Roles": [
+        "mid",
+        "support"
+      ],
+      "Before": [
+        15,
+        0
+      ],
+      "Late": 2,
+      "Priority": 85,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": true
+    },
+    {
+      "ID": "lotus",
+      "Name": "莲花窗口",
+      "Clip": "lotus",
+      "Type": "recurring",
+      "Start": 180,
+      "Interval": 180,
+      "Roles": [
+        "support",
+        "core"
+      ],
+      "Before": [
+        10
+      ],
+      "Late": 2,
+      "Priority": 50,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": true
+    },
+    {
+      "ID": "wisdom",
+      "Name": "智慧神龛",
+      "Clip": "wisdom",
+      "Type": "recurring",
+      "Start": 420,
+      "Interval": 420,
+      "Roles": [
+        "support"
+      ],
+      "Before": [
+        30,
+        0
+      ],
+      "Late": 2,
+      "Priority": 90,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": true
+    },
+    {
+      "ID": "bounty",
+      "Name": "赏金符",
+      "Clip": "bounty",
+      "Type": "recurring",
+      "Start": 0,
+      "Interval": 240,
+      "Roles": [
+        "support"
+      ],
+      "Before": [
+        0
+      ],
+      "Late": 2,
+      "Priority": 50,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": true
+    },
+    {
+      "ID": "tormentor",
+      "Name": "首次魔方",
+      "Clip": "tormentor",
+      "Type": "once",
+      "Start": 900,
+      "Interval": 0,
+      "Roles": [
+        "support",
+        "core"
+      ],
+      "Before": [
+        30,
+        0
+      ],
+      "Late": 2,
+      "Priority": 80,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": true
+    },
+    {
+      "ID": "stack",
+      "Name": "建议 · 屯野",
+      "Clip": "stack",
+      "Type": "recurring",
+      "Start": 113,
+      "Interval": 60,
+      "Roles": [
+        "support"
+      ],
+      "Before": [
+        5,
+        0
+      ],
+      "Late": 0,
+      "Priority": 95,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": false
+    },
+    {
+      "ID": "pull",
+      "Name": "建议 · 拉野",
+      "Clip": "pull",
+      "Type": "recurring",
+      "Start": 75,
+      "Interval": 60,
+      "Roles": [
+        "support"
+      ],
+      "Before": [
+        3,
+        0
+      ],
+      "Late": 0,
+      "Priority": 90,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": false
+    },
+    {
+      "ID": "block",
+      "Name": "建议 · 封野",
+      "Clip": "block",
+      "Type": "recurring",
+      "Start": 55,
+      "Interval": 60,
+      "Roles": [],
+      "Before": [
+        5
+      ],
+      "Late": 0,
+      "Priority": 80,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": false
+    },
+    {
+      "ID": "night",
+      "Name": "常规入夜",
+      "Clip": "night",
+      "Type": "recurring",
+      "Start": 300,
+      "Interval": 600,
+      "Roles": [
+        "core"
+      ],
+      "Before": [
+        0
+      ],
+      "Late": 2,
+      "Priority": 50,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": false
+    },
+    {
+      "ID": "day",
+      "Name": "常规天亮",
+      "Clip": "day",
+      "Type": "recurring",
+      "Start": 600,
+      "Interval": 600,
+      "Roles": [
+        "core"
+      ],
+      "Before": [
+        0
+      ],
+      "Late": 2,
+      "Priority": 50,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": false
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+package reminder
+
+import (
+	"encoding/json"
+	"testing"
+	"timer/internal/match"
+)
+
+func active(n int) match.State {
+	return match.State{Session: 1, Connection: match.Connected, Mode: "玩家", Phase: match.Active, Clock: &n}
+}
+func TestSchedule(t *testing.T) {
+	e := Engine{Config: Preset("")}
+	for _, c := range []struct {
+		at, count int
+		first     string
+	}{
+		{44, 0, ""}, {46, 1, "neutral.prepare"}, {46, 0, ""}, {44, 0, ""}, {45, 0, ""}, {60, 1, "neutral.execute"}, {104, 0, ""}, {105, 2, "rune.water.prepare"}, {120, 2, "rune.water.execute"}, {345, 2, "rune.power.prepare"}, {900, 2, "tormentor.execute"}, {901, 0, ""},
+	} {
+		due, next := e.Step(active(c.at))
+		if len(due) != c.count || len(due) > 0 && due[0].Resource != c.first {
+			t.Fatalf("%d: %+v", c.at, due)
+		}
+		for _, n := range next {
+			if n.Trigger <= c.at {
+				t.Fatal(n)
+			}
+		}
+	}
+}
+func TestBoundaries(t *testing.T) {
+	for _, change := range []func(*match.State){
+		func(s *match.State) { s.Phase = match.Paused }, func(s *match.State) { s.Phase = match.Unknown }, func(s *match.State) { s.Phase = match.End }, func(s *match.State) { s.Connection = match.Stale }, func(s *match.State) { s.Session = 0 }, func(s *match.State) { s.Mode = "观战" }, func(s *match.State) { s.Clock = nil }} {
+		e := Engine{Config: Preset("")}
+		e.Step(active(44))
+		s := active(45)
+		change(&s)
+		for _, state := range []match.State{s, active(46)} {
+			if due, _ := e.Step(state); len(due) != 0 {
+				t.Fatal(due)
+			}
+		}
+	}
+}
+func TestEditAndSwitch(t *testing.T) {
+	e := Engine{Config: Preset("")}
+	e.Step(active(44))
+	e.Step(active(45))
+	e.Replace(Preset("core"))
+	e.Step(active(40))
+	if due, _ := e.Step(active(45)); len(due) != 0 {
+		t.Fatal(due)
+	}
+	c := Preset("core")
+	c.Rules[0].Before = []int{10}
+	e.Replace(c)
+	for _, session := range []uint64{1, 2} {
+		for _, n := range []int{49, 50} {
+			s := active(n)
+			s.Session = session
+			due, _ := e.Step(s)
+			if len(due) != n-49 {
+				t.Fatal(due)
+			}
+		}
+	}
+}
+func TestExpiration(t *testing.T) {
+	c := Preset("")
+	c.Rules = c.Rules[:1]
+	r := &c.Rules[0]
+	r.Late = 5
+	r.Before = []int{1, 0}
+	end := 60
+	r.Until = &end
+	e := Engine{Config: c}
+	e.Step(active(58))
+	due, next := e.Step(active(60))
+	if len(due) != 1 || due[0].Lead != 0 || due[0].Valid(66) || len(next) != 0 {
+		t.Fatal(due, next)
+	}
+	e = Engine{Config: c}
+	e.Step(active(58))
+	if due, _ = e.Step(active(66)); len(due) != 0 {
+		t.Fatal(due)
+	}
+}
+func TestValidation(t *testing.T) {
+	for _, edit := range []func(*Config){
+		func(c *Config) { c.Rules[0].Interval = 0 }, func(c *Config) { c.Rules[0].Before = []int{-1} }, func(c *Config) { c.Rules[0].ID = c.Rules[1].ID }, func(c *Config) { c.Version = "old" }} {
+		c := Preset("")
+		edit(&c)
+		b, _ := json.Marshal(c)
+		if _, e := Parse(string(b)); e == nil {
+			t.Fatal("accepted invalid rule")
+		}
+	}
+}

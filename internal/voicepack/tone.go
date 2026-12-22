@@ -8,7 +8,7 @@ func Tone() []int16 {
 	s := make([]int16, 2880)
 	for i := range s {
 		t := float64(i) / 24000
-		s[i] = int16(6000 * math.Sin(2*math.Pi*660*t) * math.Sin(math.Pi*t/.12))
+		s[i] = int16(6000 * math.Sin(2*math.Pi*660*t) * math.Sin(math.Pi*float64(i)/float64(len(s)-1)))
 	}
 	return s
 }

@@ -14,6 +14,9 @@ func TestConfig(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	if again, err := Token(d); err != nil || again != token {
+		t.Fatal("token not persistent", err)
+	}
 	check := func(op string, want SetupStatus) {
 		t.Helper()
 		got, e := Configure(d, token, op)
