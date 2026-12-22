@@ -5,8 +5,8 @@
 |阶段|任务与验收标准|状态|
 |---|---|---|
 |00 Project Planning|核查仓库、环境和技术方案，建立开发约定|完成|
-|01 Project Foundation|构建桌面应用，验证托盘、单实例、退出和资源隔离|下一步|
-|02 Game Integration|发现安装、管理专属配置、启动游戏、接收 GSI、回放验证会话、暂停和断连|待开发|
+|01 Project Foundation|构建桌面应用，验证托盘、单实例、退出和资源隔离|双平台编译通过，待实机|
+|02 Game Integration|发现安装、管理专属配置、启动游戏、接收 GSI、回放验证会话、暂停和断连|下一步|
 |03 Reminder Engine · M1 Functional|规则调度、去重、过期、诊断和开发界面，回放及实局核对|待开发|
 |04 Audio & Voice Packs|盘点授权录音、协议和署名、提前量匹配，测试队列、超时、设备切换和回退|等待 M1|
 |05 In-game Overlay · M2 Playable|小窗口和快捷键，实测穿透、焦点、多屏、DPI、性能和比赛体验|待开发|
@@ -16,3 +16,4 @@
 
 ## 环境和人工验收
 macOS arm64，Go 1.27.5、Node 24.11.1、pnpm 12.18、Git 2.50.1。未发现全局 wails3、MinGW、NSIS。Windows WebView2 和真实游戏不可在本机验证。M3 公开发布须单独确认。
+Phase 01 已通过 tsc、Biome、Vite、go vet、Go 编译和 Windows x64 交叉构建。此时 Go 尚无测试用例。macOS 链接器提示目标版本差异。未做视觉检查。
