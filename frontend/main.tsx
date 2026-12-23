@@ -1,8 +1,30 @@
 import { Call, Events } from "@wailsio/runtime";
-import { Activity, Play } from "lucide-react";
+import {
+	ArrowRight,
+	Cable,
+	ChevronRight,
+	CircleAlert,
+	CircleCheck,
+	CircleDot,
+	Clock3,
+	History,
+	ListOrdered,
+	Play,
+	Radio,
+	RefreshCw,
+	SlidersHorizontal,
+	Square,
+	StepForward,
+	Timer,
+	Trash2,
+	Wrench,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { clock } from "./clock";
+import { Editor } from "./Editor";
+import { EventIcon } from "./EventIcon";
+import { type Config, schedule } from "./rules";
 import "./style.css";
 
 type Reminder = {
@@ -32,79 +54,163 @@ type View = {
 		Clock: number | null;
 	};
 };
+const pages = ["比赛概览", "提醒规则", "连接诊断"];
 function Timeline({
-	title,
+	past = false,
 	items,
 }: {
-	title: string;
+	past?: boolean;
 	items: Reminder[] | null;
 }) {
 	return (
-		<div>
-			<h2>{title}</h2>
+		<section className="events">
+			<h2>
+				{past ? <History /> : <ListOrdered />}
+				{past ? "本局触发" : "即将提醒"}
+				<small>{items?.length ?? 0}</small>
+			</h2>
 			{items?.length ? (
-				items.map((r) => (
-					<div key={`${r.ID}-${r.Target}-${r.Lead}`}>
-						<time>{clock(r.Trigger)}</time>　{r.Name}{" "}
-						{r.Lead > 0 && <small>提前 {r.Lead} 秒</small>}
-					</div>
-				))
+				<ol>
+					{items.map((r) => (
+						<li key={`${r.ID}-${r.Target}-${r.Lead}`}>
+							<time>{clock(r.Trigger)}</time>
+							<span className="name">
+								<EventIcon id={r.ID} />
+								{r.Name}
+							</span>
+							<small>{r.Lead ? `提前 ${r.Lead} 秒` : "到点"}</small>
+						</li>
+					))}
+				</ol>
 			) : (
-				<small>暂无记录</small>
+				<p className="empty">
+					{past ? "本局尚未触发提醒" : "暂无待触发的提醒"}
+				</p>
 			)}
-		</div>
+		</section>
 	);
 }
-function Editor() {
-	const [text, edit] = useState("");
-	const [message, status] = useState("");
-	function load(role: string) {
-		Call.ByName("main.Desktop.Rules", role)
-			.then(edit)
-			.catch((e) => status(String(e)));
-	}
+function Overview({
+	v,
+	config,
+	go,
+}: {
+	v: View;
+	config?: Config;
+	go: (n: number) => void;
+}) {
+	const m = v.Match;
+	const now = m.Clock;
+	const next = v.Next?.[0];
+	const idle = now === null && !v.History?.length;
+	const ready = v.Setup === "配置正常" && v.Listener.startsWith("127.");
+	const needsSetup = !v.Demo && !ready;
+	const waiting = m.Connection === "等待游戏" || m.Phase === "无比赛";
+	const warn =
+		needsSetup ||
+		!v.Enabled ||
+		(!waiting && v.Blocked && m.Phase !== "已结束" && m.Phase !== "准备中");
 	return (
-		<details>
-			<summary>编辑提醒规则与角色预设</summary>
-			<p>
-				选择预设会替换编辑区。Enabled 控制开关，Before 为提前秒数。保存后应用。
-			</p>
-			{Object.entries({
-				current: "当前配置",
-				"": "默认",
-				all: "全部",
-				support: "辅助",
-				mid: "中单",
-				core: "核心",
-			}).map(([key, name]) => (
-				<button type="button" key={key} onClick={() => load(key)}>
-					{name}
+		<section>
+			<div className="heading">
+				<h1>
+					{v.Demo ? `合成回放 · ${m.Phase}` : waiting ? "等待比赛" : m.Phase}
+				</h1>
+				<button type="button" className="link" onClick={() => go(1)}>
+					<SlidersHorizontal />
+					已启用 {v.Enabled} 条规则
+					<ChevronRight />
 				</button>
-			))}
-			<textarea
-				aria-label="自定义规则"
-				rows={16}
-				value={text}
-				onChange={(e) => edit(e.target.value)}
-			/>
-			<button
-				type="button"
-				onClick={() =>
-					Call.ByName("main.Desktop.Save", text)
-						.then(() => status("已保存"))
-						.catch((e) => status(String(e)))
-				}
-			>
-				保存规则
-			</button>
-			{message}
-		</details>
+			</div>
+			<div className="readout">
+				<div>
+					<span className="muted">
+						{m.Connection === "数据中断" ? "比赛时钟 · 已冻结" : "比赛时钟"}
+					</span>
+					<strong className="digits">
+						{now === null ? "--:--" : clock(now)}
+					</strong>
+				</div>
+				<div>
+					<span className="muted">下一条提醒</span>
+					<strong>
+						{next ? (
+							<>
+								<EventIcon id={next.ID} />
+								{next.Name}
+							</>
+						) : (
+							"—"
+						)}
+					</strong>
+				</div>
+				<div>
+					<span className="muted">距离提醒</span>
+					<strong className="blue">
+						{next && now !== null ? clock(next.Trigger - now) : "—"}
+					</strong>
+				</div>
+			</div>
+			<div className={warn ? "notice warn" : "notice"}>
+				{warn ? <CircleAlert /> : <Radio />}
+				<span>
+					{!v.Enabled
+						? "请至少启用一条提醒规则"
+						: needsSetup
+							? `连接需要检查 · ${v.Setup === "配置正常" ? v.Listener : v.Setup || v.Listener}`
+							: waiting
+								? "进入比赛后，将根据游戏时钟自动开始提醒。"
+								: v.Blocked || `提醒运行中 · ${m.Mode}视角`}
+				</span>
+				<button
+					type="button"
+					className="link"
+					onClick={() => go(v.Enabled ? 2 : 1)}
+				>
+					{v.Enabled ? "查看诊断" : "编辑规则"}
+					<ArrowRight />
+				</button>
+			</div>
+			{idle ? (
+				<section className="standby">
+					<h2>
+						<Clock3 />
+						已启用的提醒
+					</h2>
+					<div className="catalog">
+						{config?.Rules?.filter((r) => r.Enabled).map((r) => (
+							<div key={r.ID}>
+								<span className="name">
+									<EventIcon id={r.ID} />
+									{r.Name}
+								</span>
+								<small>{schedule(r)}</small>
+							</div>
+						))}
+					</div>
+					{!v.Enabled && <p className="empty">暂无启用的规则</p>}
+				</section>
+			) : (
+				<div className="split">
+					<Timeline items={v.Next} />
+					<Timeline past items={v.History} />
+				</div>
+			)}
+		</section>
 	);
 }
 function App() {
 	const [v, set] = useState<View>();
+	const [saved, save] = useState<Config>();
+	const [page, setPage] = useState(0);
+	function go(n: number) {
+		setPage(n);
+		document.querySelector(".body")?.scrollTo(0, 0);
+	}
 	const [path, input] = useState("");
 	const [error, report] = useState("");
+	const [busy, lock] = useState(false);
+	const [confirm, ask] = useState(false);
 	useEffect(() => {
 		const update = (next: View) =>
 			set((prev) => (prev && prev.Revision > next.Revision ? prev : next));
@@ -112,89 +218,194 @@ function App() {
 		Call.ByName("main.Desktop.Snapshot")
 			.then(update)
 			.catch((e) => report(String(e)));
+		Call.ByName("main.Desktop.Rules", "current")
+			.then((text) => save(JSON.parse(text)))
+			.catch((e) => report(String(e)));
 		return off;
 	}, []);
-	function act(op: string) {
+	async function act(op: string) {
+		lock(true);
 		report("");
-		Call.ByName("main.Desktop.Action", op, path.trim()).catch((e) =>
-			report(String(e)),
-		);
+		ask(false);
+		try {
+			await Call.ByName("main.Desktop.Action", op, path.trim());
+		} catch (e) {
+			report(String(e));
+		} finally {
+			lock(false);
+		}
 	}
 	if (!v) return <main>{error || "正在连接桌面服务…"}</main>;
+	const connected = v.Match.Connection === "已连接";
+	const record = (
+		<button
+			type="button"
+			disabled={busy}
+			className={v.Recording ? "danger" : ""}
+			onClick={() => act("record")}
+		>
+			{v.Recording ? (
+				<>
+					<Square />
+					停止录制
+				</>
+			) : (
+				<>
+					<CircleDot />
+					录制脱敏数据
+				</>
+			)}
+		</button>
+	);
 	return (
 		<main>
 			<header>
-				<Activity /> Dota Timer <small>M1 · 开发版</small>
-				{v.Demo ? (
-					<button type="button" onClick={() => act("step")}>
-						合成回放 · 下一帧
-					</button>
-				) : (
-					<button type="button" onClick={() => act("launch")}>
-						<Play size={14} /> 启动 Dota 2
-					</button>
-				)}
-			</header>
-			<section>
-				<small>
-					{v.Match.Connection}　/　{v.Match.Phase}　/　
-					{v.Match.Mode || "未识别"}
-				</small>
-				<h1>{clock(v.Match.Clock)}</h1>GSI 比赛时钟{" "}
-				{v.Match.Connection === "数据中断" && "· 已冻结"}
-			</section>
-			<p>
-				启用 {v.Enabled} 条规则　
-				{v.Enabled === 0
-					? "请在下方选择预设并保存"
-					: v.Blocked
-						? `提醒未运行 · ${v.Blocked}`
-						: v.Next?.length
-							? "提醒运行中"
-							: "提醒运行中 · 当前规则没有后续事件"}
-			</p>
-			<section className="timeline">
-				<Timeline title="即将提醒" items={v.Next} />
-				<Timeline title="本局触发" items={v.History} />
-			</section>
-			<p>标准模式 · {v.Version} · 仅记录文字，暂无声音和浮窗</p>
-			<Editor />
-			<p role="status">{error || v.Message}</p>
-			<section>
-				<h2>连接诊断</h2>
-				<p>
-					GSI · {v.Setup}　监听 · {v.Listener}　启动参数 · 未知
-				</p>
-				<p>
-					Steam　{v.Install.Steam || "未发现"}
-					<br />
-					Dota 2　{v.Install.Game || "未发现"}
-				</p>
-				{!v.Demo && (
-					<>
-						<input
-							aria-label="安装目录"
-							placeholder="Steam、游戏库或游戏目录，留空自动查找"
-							value={path}
-							onChange={(e) => input(e.target.value)}
-						/>
-						<button type="button" onClick={() => act("discover")}>
-							重新发现
+				<div className="brand">
+					<Timer />
+					Dota Timer
+				</div>
+				<nav aria-label="主导航">
+					{pages.map((name, i) => (
+						<button
+							type="button"
+							key={name}
+							aria-pressed={page === i}
+							onClick={() => {
+								go(i);
+								ask(false);
+							}}
+						>
+							{name}
 						</button>
-						<div>
-							<button type="button" onClick={() => act("install")}>
-								安装 / 修复
-							</button>
-							<button type="button" onClick={() => act("remove")}>
-								移除专属配置
-							</button>
-							<button type="button" onClick={() => act("record")}>
-								{v.Recording ? "停止录制" : "录制脱敏数据"}
-							</button>
-						</div>
-					</>
+					))}
+				</nav>
+				<button
+					className="primary"
+					type="button"
+					disabled={busy}
+					onClick={() => act(v.Demo ? "step" : "launch")}
+				>
+					{v.Demo ? (
+						<>
+							<StepForward />
+							下一帧
+						</>
+					) : (
+						<>
+							<Play />
+							启动 Dota 2
+						</>
+					)}
+				</button>
+			</header>
+			<div className="body">
+				{(error || v.Message) && (
+					<p className={error ? "feedback danger" : "feedback"} role="status">
+						{error || v.Message}
+					</p>
 				)}
-			</section>
+				{page === 0 && <Overview v={v} config={saved} go={go} />}
+				<div hidden={page !== 1}>
+					{saved && <Editor saved={saved} onSave={save} />}
+				</div>
+				{page === 2 && (
+					<section>
+						<div className="heading">
+							<h1>连接诊断</h1>
+							{!v.Demo && record}
+						</div>
+						<h2>
+							<Cable />
+							游戏状态
+						</h2>
+						<dl>
+							<dt>GSI 配置</dt>
+							<dd>
+								{v.Setup === "配置正常" && <CircleCheck />}
+								{v.Setup || "未知"}
+							</dd>
+							<dt>本地监听</dt>
+							<dd>{v.Listener}</dd>
+							<dt>比赛状态</dt>
+							<dd>
+								{v.Match.Connection} · {v.Match.Phase} ·{" "}
+								{v.Match.Mode || "视角未识别"}
+							</dd>
+							<dt>提醒状态</dt>
+							<dd>{!v.Enabled ? "未启用规则" : v.Blocked || "运行中"}</dd>
+							<dt>启动参数</dt>
+							<dd>未检测</dd>
+						</dl>
+						{!v.Demo && (
+							<>
+								<h2>
+									<Wrench />
+									安装与配置
+								</h2>
+								<dl>
+									<dt>Steam</dt>
+									<dd>{v.Install.Steam || "未发现"}</dd>
+									<dt>Dota 2</dt>
+									<dd>{v.Install.Game || "未发现"}</dd>
+								</dl>
+								<form
+									onSubmit={(e) => {
+										e.preventDefault();
+										act("discover");
+									}}
+								>
+									<input
+										aria-label="安装目录"
+										value={path}
+										onChange={(e) => input(e.target.value)}
+										placeholder="Steam、游戏库或游戏目录，留空自动查找"
+									/>
+									<button type="submit" disabled={busy}>
+										<RefreshCw />
+										重新发现
+									</button>
+								</form>
+								<div className="tools">
+									<button
+										type="button"
+										disabled={busy}
+										onClick={() => act("install")}
+									>
+										安装 / 修复 GSI
+									</button>
+									<button
+										type="button"
+										disabled={busy}
+										className="danger"
+										onClick={() => (confirm ? act("remove") : ask(true))}
+									>
+										<Trash2 />
+										{confirm ? "确认移除" : "移除专属配置"}
+									</button>
+									{confirm && (
+										<button type="button" onClick={() => ask(false)}>
+											取消
+										</button>
+									)}
+								</div>
+								<p className="hint">
+									修改配置后请重新启动 Dota 2。启动选项中请保留已有参数。
+								</p>
+							</>
+						)}
+					</section>
+				)}
+			</div>
+			<footer>
+				<button className="link" type="button" onClick={() => go(2)}>
+					<i className={connected ? "online" : ""} />
+					{v.Demo ? "离线回放" : v.Match.Connection}
+				</button>
+				{v.Recording && record}
+				<span className="spacer" />
+				<span>规则 {v.Version}</span>
+				<span>开发版 · 仅文字提醒</span>
+			</footer>
 		</main>
 	);
 }

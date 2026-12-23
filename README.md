@@ -41,9 +41,9 @@ pnpm --dir frontend test
 2. 首次发现会自动安装缺失的专属配置。若目录不正确，输入可信的 Steam、库、游戏或其内部目录完整路径，点「重新发现」和「安装 / 修复」。文件为游戏根目录下的 `game/dota/cfg/gamestate_integration/gamestate_integration_dotatimer.cfg`。本应用按完整模板校验，修复会替换该文件。其他工具文件应保持不变。移动游戏前先移除原配置，移动后重新发现和安装。
 3. 点「启动 Dota 2」测试 `steam.exe -applaunch 570 -gamestateintegration`。也可在 Steam 库 → Dota 2 → 属性 → 通用 → 启动选项，保留已有内容并用空格追加 `-gamestateintegration`。程序不修改 Steam 用户文件，永久参数显示未知。配置变动后重启游戏。
 4. 先检查主菜单连接，再以玩家身份进入标准模式。核对赛前负时间、开局、时钟、暂停恢复、断线重连、结束和下一局。确认观战、录像和训练不误报。若模式未知或无提醒，记录当前阶段和客户端补丁号。不要把 Turbo 的时刻当成标准模式。
-5. 在「编辑提醒规则」选当前配置或预设，修改后保存。Before 为提前秒数数组，0 表示到点。Type 取 once、list 或 recurring，Start、Times、Interval、Until 均为比赛秒。Late 为允许迟到秒数，周期必须大于 Late。ID 与 Clip 使用稳定英文标识。可复制规则并更改 ID 新增规则。若需恢复默认，选默认并保存。
+5. 在「提醒规则」中切换开关、填写提前秒数或载入预设，点击「保存规则」。如需调整周期或新增规则，进入「高级编辑」。Before 为提前秒数数组，0 表示到点。Type 取 once、list 或 recurring，Start、Times、Interval、Until 均为比赛秒。Late 为允许迟到秒数，周期必须大于 Late。ID 与 Clip 使用稳定英文标识。可复制规则并更改 ID 新增规则。若需恢复默认，选默认并保存。
 6. 关闭窗口后验证托盘恢复、后台记录和再次启动恢复原实例。托盘退出后检查端口释放。重新打开并移除专属配置，确认重启应用后不会自行重装。若要卸载，先移除配置，退出后删除程序，按需清理应用数据和手动添加的启动选项。
-7. 可选「录制脱敏数据」，完成后点停止。在 %APPDATA%/DotaTimer 查看时间戳命名的 .replay、timer.log 和 rules.json。回放不写令牌和 Steam ID，比赛 ID 映射为序号。分享前人工复核，勿提交个人录制、token、真实 cfg 或整个数据目录。
+7. 可在「连接诊断」选择「录制脱敏数据」，完成后点停止。在 %APPDATA%/DotaTimer 查看时间戳命名的 .replay、timer.log 和 rules.json。回放不写令牌和 Steam ID，比赛 ID 映射为序号。分享前人工复核，勿提交个人录制、token、真实 cfg 或整个数据目录。
 
 ## 代码入口
 main.go 管理 Wails 窗口与托盘，desktop.go、rules.go 连接服务与界面。internal 下按 steam、gsi、match、reminder、replay、voicepack 划分。frontend 为开发界面，tools/replay 为 CLI，testdata 仅含合成数据。见 [路线图](docs/roadmap.md)、[架构](docs/architecture.md)、[规则与决策](docs/decisions.md)。
