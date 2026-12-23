@@ -69,6 +69,7 @@ func (d *Desktop) Save(raw string) error {
 	}
 	d.applyRules(c)
 	_, d.v.Next = d.engine.Step(d.v.Match)
+	d.v.Overlay.update(d.v.Match, nil, d.engine.OverlayNext)
 	d.v.Message = "规则已保存，从当前时刻生效"
 	d.publish()
 	return nil
@@ -83,6 +84,7 @@ func (d *Desktop) step() {
 		d.cursor = 0
 		d.engine = reminder.Engine{Config: d.engine.Config}
 		d.v.Match = match.State{}
+		d.v.Overlay.clear()
 		d.v.History = nil
 	}
 	f := d.frames[d.cursor]
@@ -94,6 +96,7 @@ func (d *Desktop) step() {
 // Derive the label on load/save only, never on a game clock update.
 func (d *Desktop) applyRules(c reminder.Config) {
 	d.audio.Stop()
+	d.v.Overlay.clear()
 	d.engine.Replace(c)
 	d.v.Version = c.Version
 	d.v.Preset = "custom"

@@ -1,0 +1,48 @@
+html.overlay,
+html.overlay body {
+	background: transparent;
+	overflow: hidden;
+	pointer-events: none;
+	user-select: none;
+}
+.hud {
+	background: rgba(13, 22, 34, 0.92);
+	color: #f4f8ff;
+	border: 1px solid #ffffff30;
+	border-radius: 12px;
+	padding: 8px 13px;
+}
+.hudTitle,
+.hudRow {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.hudTitle {
+	justify-content: space-between;
+	color: #b0c4de;
+	font-size: 12px;
+	height: 24px;
+}
+.hudRow {
+	height: 39px;
+	font-size: 16px;
+}
+.hudRow b {
+	flex: 1;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.hudRow strong {
+	font: 700 18px var(--mono);
+}
+.hudRow .eventIcon {
+	width: 19px;
+	height: 19px;
+	color: #94caff;
+}
+.hudRow.due strong,
+.hudRow.due .eventIcon {
+	color: #ffd482;
+}

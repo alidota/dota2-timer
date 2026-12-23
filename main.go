@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 )
 
-const version = "0.1.7-dev"
+const version = "0.1.8-dev"
 
 //go:generate go run ./tools/appicon
 //go:generate go run github.com/tc-hib/go-winres@v0.3.3 make --in tools/appicon/winres.json --arch amd64
@@ -64,6 +64,7 @@ func main() {
 	tray.OnDoubleClick(show)
 	slog.Info("startup", "version", version)
 	d.emit = func(v View) { app.Event.Emit("snapshot", v) }
+	setupOverlay(app, d)
 	d.begin()
 	must(app.Run())
 }

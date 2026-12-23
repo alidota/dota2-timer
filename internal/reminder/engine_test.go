@@ -140,3 +140,18 @@ func TestUpgradeAndOptionalBounty(t *testing.T) {
 		}
 	}
 }
+
+func TestIndependentOverlayPreview(t *testing.T) {
+	e := Engine{Config: Config{Rules: []Rule{
+		{ID: "sound", Type: "recurring", Interval: 1, Enabled: true, Before: []int{0}, Channels: []string{"audio"}},
+		{ID: "text", Type: "once", Start: 30, Enabled: true, Before: []int{0}, Channels: []string{"overlay"}},
+	}}}
+	_, next := e.Step(active(0))
+	if len(next) != 5 || len(e.OverlayNext) != 1 || e.OverlayNext[0].ID != "text" {
+		t.Fatal(next, e.OverlayNext)
+	}
+	e.Break()
+	if len(e.OverlayNext) > 0 {
+		t.Fatal("stale preview")
+	}
+}

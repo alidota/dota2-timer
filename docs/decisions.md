@@ -33,3 +33,8 @@
 
 ## 单文件私人试听版（2026-12-23）
 按维护者要求调整 Phase 04 的内嵌限制。普通构建继续排除录音。私人构建在临时目录中单独编译，限定四段 WAV，使用独立临时 Go 缓存。通过 [PlaySoundW](https://learn.microsoft.com/en-us/previous-versions/dd743680(v=vs.85)) 的 SND_MEMORY 异步播放，静态字符串在进程生命周期内保持有效。内嵌方便单文件使用，资源仍能被提取。试听 EXE 不进 Git、CI 或公开发布流程。
+
+## Phase 05 浮窗（2026-12-23）
+Windows 使用独立 Wails WebView，常驻透明层只更新内容，避免每次提醒重新显示窗口。使用 IgnoreMouseEvents、置顶与 [Windows 扩展样式](https://learn.microsoft.com/en-us/windows/win32/winmsg/extended-window-styles) 的非激活设置。通过 Wails GlobalShortcut 注册组合键，不读取键盘输入。按工作区逻辑坐标切换四角和显示器，暂不保存布局。未检测前台进程，切出游戏可手动关闭浮窗。
+
+沿用 GSI 比赛秒和事件有效期，历史不参与显示。先筛选 overlay 通道再截断预览，当前提醒优先，同一时刻按优先级显示最多三条。赛外静态预览只在等待或无比赛时允许，不参与音频和调度。

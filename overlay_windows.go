@@ -1,0 +1,54 @@
+package main
+
+import (
+	"sync"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/wailsapp/wails/v3/pkg/w32"
+)
+
+func setupOverlay(app *application.App, d *Desktop) {
+	d.v.Overlay.Available = true
+	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name: "overlay", Title: "Dota Timer · 浮窗", URL: "/?overlay=1", Width: overlayWidth, Height: overlayHeight,
+		Frameless: true, DisableResize: true, AlwaysOnTop: true, IgnoreMouseEvents: true,
+		BackgroundType: application.BackgroundTypeTransparent,
+		Windows: application.WindowsWindow{
+			HiddenOnTaskbar: true,
+			// ExStyle replaces the defaults, so preserve layered click-through and topmost.
+			ExStyle: w32.WS_EX_NOACTIVATE | w32.WS_EX_TRANSPARENT | w32.WS_EX_LAYERED | w32.WS_EX_TOOLWINDOW | w32.WS_EX_TOPMOST,
+		},
+	})
+	var mu sync.Mutex
+	slot := 0
+	place := func(advance bool) {
+		mu.Lock()
+		defer mu.Unlock()
+		screens := app.Screen.GetAll()
+		if len(screens) == 0 {
+			return
+		}
+		if advance {
+			slot++
+		}
+		slot %= 4 * len(screens)
+		area := screens[slot/4].WorkArea
+		window.SetPosition(overlayXY(area.X, area.Y, area.Width, area.Height, slot%4))
+	}
+	d.moveOverlay = func() { place(true) }
+	var once sync.Once
+	window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+		place(false)
+		once.Do(func() {
+			toggle := app.GlobalShortcut.Register("Ctrl+Alt+O", func() { _ = d.Action("overlay", "") })
+			move := app.GlobalShortcut.Register("Ctrl+Alt+P", d.moveOverlay)
+			if toggle != nil || move != nil {
+				d.mu.Lock()
+				d.v.Overlay.ShortcutError = true
+				d.publish()
+				d.mu.Unlock()
+			}
+		})
+	})
+}

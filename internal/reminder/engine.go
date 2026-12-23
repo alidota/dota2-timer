@@ -144,14 +144,15 @@ type Event struct {
 func (e Event) Valid(at int) bool { return at >= e.Trigger && at <= e.Expires }
 
 type Engine struct {
-	Config  Config
-	session uint64
-	seen    map[Key]bool
-	last    int
-	ready   bool
+	Config      Config
+	OverlayNext []Event
+	session     uint64
+	seen        map[Key]bool
+	last        int
+	ready       bool
 }
 
-func (e *Engine) Break()           { e.ready = false }
+func (e *Engine) Break()           { e.ready = false; e.OverlayNext = nil }
 func (e *Engine) Replace(c Config) { e.Config = c; e.Break() }
 
 // Step returns new events and a bounded preview in the same game-time domain.
@@ -229,5 +230,15 @@ func (e *Engine) Step(s match.State) (due, next []Event) {
 		}
 		return a.Trigger - b.Trigger
 	})
+	// Audio-only rules must not crowd the overlay out of the desktop preview.
+	e.OverlayNext = nil
+	for _, event := range next {
+		if slices.Contains(event.Channels, "overlay") {
+			e.OverlayNext = append(e.OverlayNext, event)
+			if len(e.OverlayNext) == 3 {
+				break
+			}
+		}
+	}
 	return due, next[:min(len(next), 5)]
 }

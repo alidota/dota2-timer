@@ -25,6 +25,7 @@ import { Editor } from "./Editor";
 import { EventIcon } from "./EventIcon";
 import { type Config, schedule } from "./rules";
 import "./style.css";
+import { Overlay } from "./Overlay";
 
 type Reminder = {
 	ID: string;
@@ -33,7 +34,15 @@ type Reminder = {
 	Target: number;
 	Lead: number;
 };
-type View = {
+export type View = {
+	Overlay: {
+		Available: boolean;
+		Preview: boolean;
+		Hidden: boolean;
+		ShortcutError: boolean;
+		Current: Reminder[] | null;
+		Next: Reminder[] | null;
+	};
 	Running: boolean;
 	Launching: boolean;
 	Preset: string;
@@ -207,6 +216,9 @@ function Overview({
 		</section>
 	);
 }
+const isOverlay = new URLSearchParams(location.search).has("overlay");
+if (isOverlay) document.documentElement.classList.add("overlay");
+
 function App() {
 	const [v, set] = useState<View>();
 	const [saved, save] = useState<Config>();
@@ -226,11 +238,13 @@ function App() {
 		Call.ByName("main.Desktop.Snapshot")
 			.then(update)
 			.catch((e) => report(String(e)));
-		Call.ByName("main.Desktop.Rules", "current")
-			.then((text) => save(JSON.parse(text)))
-			.catch((e) => report(String(e)));
+		if (!isOverlay)
+			Call.ByName("main.Desktop.Rules", "current")
+				.then((text) => save(JSON.parse(text)))
+				.catch((e) => report(String(e)));
 		return off;
 	}, []);
+	if (isOverlay) return <Overlay view={v} />;
 	async function act(op: string) {
 		lock(true);
 		report("");
@@ -419,7 +433,37 @@ function App() {
 				{!v.Demo && record}
 				<span className="spacer" />
 				<span>规则 {v.Version}</span>
-				<span>开发版 · 仅文字提醒</span>
+				{v.Overlay.Available && (
+					<>
+						{v.Overlay.ShortcutError && <span>快捷键冲突，请用按钮</span>}
+						{(v.Match.Connection === "等待游戏" ||
+							(v.Match.Connection === "已连接" &&
+								v.Match.Phase === "无比赛")) && (
+							<button
+								className="link"
+								type="button"
+								onClick={() => act("overlay-preview")}
+							>
+								{v.Overlay.Preview ? "结束预览" : "预览浮窗"}
+							</button>
+						)}
+						<button
+							type="button"
+							className="link"
+							onClick={() => act("overlay")}
+						>
+							{v.Overlay.Hidden ? "开启浮窗" : "关闭浮窗"}
+							{!v.Overlay.ShortcutError && " · Ctrl+Alt+O"}
+						</button>
+						<button
+							type="button"
+							className="link"
+							onClick={() => act("overlay-move")}
+						>
+							换位置{!v.Overlay.ShortcutError && " · Ctrl+Alt+P"}
+						</button>
+					</>
+				)}
 			</footer>
 		</main>
 	);

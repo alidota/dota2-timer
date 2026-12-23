@@ -20,6 +20,7 @@ import (
 )
 
 type View struct {
+	Overlay            Overlay
 	Running, Launching bool
 	Preset             string
 	Blocked            string
@@ -35,6 +36,7 @@ type View struct {
 	Revision           int
 }
 type Desktop struct {
+	moveOverlay func()
 	launchUntil time.Time
 	engine      reminder.Engine
 	audio       voicepack.Player
@@ -156,6 +158,7 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 	s.Tick(now)
 	if s.Connection == match.Stale {
 		d.engine.Break()
+		d.v.Overlay.clear()
 		d.audio.Stop()
 	}
 	if p != nil {
@@ -170,6 +173,7 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 	if before.Connection != s.Connection || before.Clock != s.Clock || before.Phase != s.Phase || before.Mode != s.Mode || before.Session != s.Session || before.Blocked() != s.Blocked() {
 		due, next := d.engine.Step(*s)
 		d.audio.Update(now, *s, due)
+		d.v.Overlay.update(*s, due, d.engine.OverlayNext)
 		d.v.Next = next
 		if before.Session != s.Session {
 			d.v.History = nil
@@ -217,12 +221,31 @@ func (d *Desktop) finish() {
 	}
 }
 func (d *Desktop) Action(op, path string) error {
+	if op == "overlay-move" && d.moveOverlay != nil {
+		d.moveOverlay()
+		return nil
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	select {
 	case <-d.stop:
 		return errors.New("应用正在退出")
 	default:
+	}
+	if op == "overlay-preview" && d.v.Overlay.Available {
+		if !canPreview(d.v.Match) {
+			return errors.New("仅在等待比赛时可预览")
+		}
+		d.v.Overlay.Hidden = false
+		d.v.Overlay.Preview = !d.v.Overlay.Preview
+		d.publish()
+		return nil
+	}
+	if op == "overlay" && d.v.Overlay.Available {
+		d.v.Overlay.Preview = false
+		d.v.Overlay.Hidden = !d.v.Overlay.Hidden
+		d.publish()
+		return nil
 	}
 	d.v.Message = ""
 	if d.v.Demo {
