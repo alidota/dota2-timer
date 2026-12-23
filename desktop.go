@@ -19,6 +19,7 @@ import (
 )
 
 type View struct {
+	Preset            string
 	Blocked           string
 	Enabled           int
 	Version           string

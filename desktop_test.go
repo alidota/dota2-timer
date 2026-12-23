@@ -127,3 +127,28 @@ func TestSoloSessions(t *testing.T) {
 	p.Map.ID = []byte("81")
 	step(21, 45, live, 4, 0)
 }
+
+func TestSavedPreset(t *testing.T) {
+	dir := t.TempDir()
+	d := Desktop{dir: dir, emit: func(View) {}}
+	for _, role := range []string{"support", "all", "mid", "core", ""} {
+		raw, err := d.Rules(role)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = d.Save(raw); err != nil {
+			t.Fatal(err)
+		}
+		restored := Desktop{dir: dir}
+		restored.load()
+		if d.Snapshot().Preset != role || restored.Snapshot().Preset != role {
+			t.Fatalf("lost %q", role)
+		}
+	}
+	c := reminder.Preset("support")
+	c.Rules[0].Before = []int{27}
+	d.applyRules(c)
+	if d.Snapshot().Preset != "custom" {
+		t.Fatal("edited lead incorrectly labeled as preset")
+	}
+}

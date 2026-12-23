@@ -5,10 +5,12 @@ import { EventIcon } from "./EventIcon";
 import { type Config, schedule, serializeRules } from "./rules";
 
 export function Editor({
+	preset,
 	saved,
 	onSave,
 }: {
 	saved: Config;
+	preset: string;
 	onSave: (config: Config) => void;
 }) {
 	const [draft, set] = useState(saved);
@@ -17,11 +19,14 @@ export function Editor({
 	const [message, notify] = useState("");
 	const [busy, lock] = useState(false);
 	const [dirty, mark] = useState(false);
-	function edit() {
+	const [selection, select] = useState<string | null>(null);
+	function edit(role = "custom") {
+		select(role);
 		mark(true);
 		notify("");
 	}
 	function replace(c: Config) {
+		select(null);
 		set(c);
 		change({});
 		write(null);
@@ -69,10 +74,10 @@ export function Editor({
 			</div>
 			<div className="tools">
 				<label>
-					载入预设{" "}
+					角色预设{" "}
 					<select
 						disabled={busy}
-						value="choose"
+						value={selection ?? preset}
 						onChange={(e) => {
 							const role = e.target.value;
 							run(async () => {
@@ -80,12 +85,12 @@ export function Editor({
 									await Call.ByName("main.Desktop.Rules", role),
 								);
 								replace(config);
-								edit();
+								edit(role);
 							});
 						}}
 					>
-						<option value="choose" disabled>
-							选择预设…
+						<option value="custom" disabled>
+							自定义
 						</option>
 						<option value="">默认</option>
 						<option value="all">全部</option>

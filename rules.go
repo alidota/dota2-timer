@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"time"
 	"timer/internal/gsi"
 	"timer/internal/match"
@@ -35,8 +36,7 @@ func (d *Desktop) load() {
 	if e != nil && !os.IsNotExist(e) {
 		d.v.Message = "规则读取失败，使用内置版本"
 	}
-	d.engine.Replace(c)
-	d.v.Version = c.Version
+	d.applyRules(c)
 }
 func (d *Desktop) Rules(role string) (string, error) {
 	d.mu.Lock()
@@ -67,7 +67,7 @@ func (d *Desktop) Save(raw string) error {
 	if e = gsi.Replace(r, "rules.json", []byte(raw)); e != nil {
 		return e
 	}
-	d.engine.Replace(c)
+	d.applyRules(c)
 	_, d.v.Next = d.engine.Step(d.v.Match)
 	d.v.Message = "规则已保存，从当前时刻生效"
 	d.publish()
@@ -88,4 +88,18 @@ func (d *Desktop) step() {
 	f := d.frames[d.cursor]
 	d.cursor++
 	d.advance(f.at, f.p)
+}
+
+// Match the complete saved config, including lead times and custom rules.
+// Derive the label on load/save only, never on a game clock update.
+func (d *Desktop) applyRules(c reminder.Config) {
+	d.engine.Replace(c)
+	d.v.Version = c.Version
+	d.v.Preset = "custom"
+	for _, role := range []string{"", "all", "support", "mid", "core"} {
+		if reflect.DeepEqual(c, reminder.Preset(role)) {
+			d.v.Preset = role
+			break
+		}
+	}
 }

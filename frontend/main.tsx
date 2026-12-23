@@ -35,6 +35,7 @@ type Reminder = {
 	Lead: number;
 };
 type View = {
+	Preset: string;
 	Blocked: string;
 	Enabled: number;
 	Version: string;
@@ -57,16 +58,18 @@ type View = {
 const pages = ["比赛概览", "提醒规则", "连接诊断"];
 function Timeline({
 	past = false,
+	previous = false,
 	items,
 }: {
 	past?: boolean;
+	previous?: boolean;
 	items: Reminder[] | null;
 }) {
 	return (
 		<section className="events">
 			<h2>
 				{past ? <History /> : <ListOrdered />}
-				{past ? "本局触发" : "即将提醒"}
+				{previous ? "上局触发" : past ? "本局触发" : "即将提醒"}
 				<small>{items?.length ?? 0}</small>
 			</h2>
 			{items?.length ? (
@@ -193,7 +196,11 @@ function Overview({
 			) : (
 				<div className="split">
 					<Timeline items={v.Next} />
-					<Timeline past items={v.History} />
+					<Timeline
+						past
+						previous={waiting || m.Phase === "准备中"}
+						items={v.History}
+					/>
 				</div>
 			)}
 		</section>
@@ -306,7 +313,7 @@ function App() {
 				)}
 				{page === 0 && <Overview v={v} config={saved} go={go} />}
 				<div hidden={page !== 1}>
-					{saved && <Editor saved={saved} onSave={save} />}
+					{saved && <Editor preset={v.Preset} saved={saved} onSave={save} />}
 				</div>
 				{page === 2 && (
 					<section>
