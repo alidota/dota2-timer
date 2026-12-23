@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 )
 
-const version = "0.1.0-dev"
+const version = "0.1.1-dev"
 
 //go:embed all:frontend/dist
 var assets embed.FS
@@ -44,6 +44,7 @@ func main() {
 	menu.Add("打开 Dota Timer").OnClick(func(*application.Context) { show() })
 	menu.Add("退出").OnClick(func(*application.Context) { app.Quit() })
 	tray.SetMenu(menu)
+	tray.OnDoubleClick(show)
 	slog.Info("startup", "version", version)
 	d.emit = func(v View) { app.Event.Emit("snapshot", v) }
 	d.begin()

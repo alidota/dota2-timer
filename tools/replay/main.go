@@ -46,7 +46,7 @@ func main() {
 		if s.Clock != nil {
 			clock = fmt.Sprint(*s.Clock)
 		}
-		fmt.Println(now, s.Connection, s.Phase, s.Mode, clock)
+		fmt.Println(now, s.Connection, s.Phase, s.Mode, clock, s.Blocked())
 		due, _ := engine.Step(s)
 		for _, ev := range due {
 			fmt.Println(" >", ev.Resource, ev.Trigger, ev.Target)

@@ -13,6 +13,8 @@ type Reminder = {
 	Lead: number;
 };
 type View = {
+	Blocked: string;
+	Enabled: number;
 	Version: string;
 	Demo: boolean;
 	Next: Reminder[] | null;
@@ -141,11 +143,21 @@ function App() {
 				<h1>{clock(v.Match.Clock)}</h1>GSI 比赛时钟{" "}
 				{v.Match.Connection === "数据中断" && "· 已冻结"}
 			</section>
+			<p>
+				启用 {v.Enabled} 条规则　
+				{v.Enabled === 0
+					? "请在下方选择预设并保存"
+					: v.Blocked
+						? `提醒未运行 · ${v.Blocked}`
+						: v.Next?.length
+							? "提醒运行中"
+							: "提醒运行中 · 当前规则没有后续事件"}
+			</p>
 			<section className="timeline">
 				<Timeline title="即将提醒" items={v.Next} />
 				<Timeline title="本局触发" items={v.History} />
 			</section>
-			<p>标准模式 · {v.Version} · 仅开发记录</p>
+			<p>标准模式 · {v.Version} · 仅记录文字，暂无声音和浮窗</p>
 			<Editor />
 			<p role="status">{error || v.Message}</p>
 			<section>

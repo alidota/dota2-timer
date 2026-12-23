@@ -19,6 +19,8 @@ import (
 )
 
 type View struct {
+	Blocked           string
+	Enabled           int
 	Version           string
 	Next, History     []reminder.Event
 	Demo              bool
@@ -46,8 +48,18 @@ type Desktop struct {
 	recordStart time.Duration
 }
 
-func (d *Desktop) Snapshot() View { d.mu.Lock(); defer d.mu.Unlock(); return d.v }
-func (d *Desktop) publish()       { d.v.Revision++; d.emit(d.v) }
+func (d *Desktop) Snapshot() View { d.mu.Lock(); defer d.mu.Unlock(); return d.view() }
+func (d *Desktop) publish()       { d.v.Revision++; d.emit(d.view()) }
+func (d *Desktop) view() View {
+	v := d.v
+	v.Blocked = v.Match.Blocked()
+	for _, r := range d.engine.Config.Rules {
+		if r.Enabled {
+			v.Enabled++
+		}
+	}
+	return v
+}
 func (d *Desktop) begin() {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -141,7 +153,7 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 	if before.Clock != nil && s.Clock != nil && *before.Clock == *s.Clock {
 		before.Clock = s.Clock
 	}
-	if before.Connection != s.Connection || before.Clock != s.Clock || before.Phase != s.Phase || before.Mode != s.Mode || before.Session != s.Session {
+	if before.Connection != s.Connection || before.Clock != s.Clock || before.Phase != s.Phase || before.Mode != s.Mode || before.Session != s.Session || before.Blocked() != s.Blocked() {
 		due, next := d.engine.Step(*s)
 		d.v.Next = next
 		if before.Session != s.Session {

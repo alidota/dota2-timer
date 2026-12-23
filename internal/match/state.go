@@ -27,12 +27,35 @@ type State struct {
 	Mode       string
 	Clock      *int
 	Session    uint64
+	issues     string
 	last       time.Duration
 	id         uint64
 }
 
-func (s State) Eligible() bool {
-	return s.Connection == Connected && (s.Phase == Active || s.Phase == Pre) && s.Mode == "玩家" && s.Clock != nil && s.Session != 0
+func (s State) Eligible() bool { return s.Blocked() == "" }
+func (s State) Blocked() string {
+	if s.Connection != Connected {
+		return string(s.Connection) + "，等待有效数据"
+	}
+	if s.Phase == Paused || s.Phase == End || s.Phase == Idle || s.Phase == "准备中" {
+		return string(s.Phase)
+	}
+	if s.issues != "" {
+		return s.issues
+	}
+	if s.Phase != Active && s.Phase != Pre {
+		return "无法识别 map.game_state"
+	}
+	if s.Mode != "玩家" {
+		return "未确认玩家视角 · " + s.Mode
+	}
+	if s.Clock == nil {
+		return "缺少 clock_time"
+	}
+	if s.Session == 0 {
+		return "等待有效 matchid"
+	}
+	return ""
 }
 func (s *State) Tick(now time.Duration) {
 	if s.Connection == Connected && now-s.last >= 3*gsi.Heartbeat*time.Second {
@@ -44,6 +67,7 @@ func (s *State) Update(p gsi.Packet, now time.Duration) {
 	s.Connection = Connected
 	s.Clock = nil
 	s.Mode = "未知"
+	s.issues = ""
 	s.Phase = Unknown
 	m := p.Map
 	if m == nil {
@@ -64,8 +88,30 @@ func (s *State) Update(p gsi.Packet, now time.Duration) {
 		s.Mode = "训练"
 	case p.Player.Team2 != nil || p.Player.Team3 != nil || team == "spectator":
 		s.Mode = "观战或录像"
-	case id != 0 && (team == "radiant" || team == "dire" || team == "2" || team == "3") && p.Player.Activity == "playing" && (m.Name == "dota" || m.Name == "start"):
-		s.Mode = "玩家"
+	default:
+		var reasons []string
+		if id == 0 {
+			reasons = append(reasons, "matchid 缺失或无效")
+		}
+		if team != "radiant" && team != "dire" && team != "2" && team != "3" {
+			reasons = append(reasons, "team_name 未识别")
+		}
+		if p.Player.Activity != "playing" {
+			reasons = append(reasons, "activity 非 playing 或缺失")
+		}
+		if m.Name != "dota" && m.Name != "start" {
+			reasons = append(reasons, "map.name 未识别")
+		}
+		if len(reasons) == 0 {
+			s.Mode = "玩家"
+		}
+		if m.Paused == nil {
+			reasons = append(reasons, "缺少 paused")
+		}
+		if m.Clock == nil {
+			reasons = append(reasons, "缺少 clock_time")
+		}
+		s.issues = strings.Join(reasons, "，")
 	}
 	switch m.State {
 	case "DOTA_GAMERULES_STATE_POST_GAME", "DOTA_GAMERULES_STATE_DISCONNECT":
