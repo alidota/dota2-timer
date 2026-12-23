@@ -93,6 +93,7 @@ func (d *Desktop) step() {
 // Match the complete saved config, including lead times and custom rules.
 // Derive the label on load/save only, never on a game clock update.
 func (d *Desktop) applyRules(c reminder.Config) {
+	d.audio.Stop()
 	d.engine.Replace(c)
 	d.v.Version = c.Version
 	d.v.Preset = "custom"

@@ -16,6 +16,7 @@ import (
 	"timer/internal/reminder"
 	"timer/internal/replay"
 	"timer/internal/steam"
+	"timer/internal/voicepack"
 )
 
 type View struct {
@@ -36,6 +37,7 @@ type View struct {
 type Desktop struct {
 	launchUntil time.Time
 	engine      reminder.Engine
+	audio       voicepack.Player
 	frames      []frame
 	cursor      int
 	mu          sync.Mutex
@@ -154,6 +156,7 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 	s.Tick(now)
 	if s.Connection == match.Stale {
 		d.engine.Break()
+		d.audio.Stop()
 	}
 	if p != nil {
 		s.Update(*p, now)
@@ -166,6 +169,7 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 	}
 	if before.Connection != s.Connection || before.Clock != s.Clock || before.Phase != s.Phase || before.Mode != s.Mode || before.Session != s.Session || before.Blocked() != s.Blocked() {
 		due, next := d.engine.Step(*s)
+		d.audio.Update(now, *s, due)
 		d.v.Next = next
 		if before.Session != s.Session {
 			d.v.History = nil
@@ -309,6 +313,7 @@ func (d *Desktop) close() {
 	}
 	d.wg.Wait()
 	d.mu.Lock()
+	d.audio.Stop()
 	defer d.mu.Unlock()
 	d.finish()
 }

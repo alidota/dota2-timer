@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 )
 
-const version = "0.1.5-dev"
+const version = "0.1.6-dev"
 
 //go:generate go run ./tools/appicon
 //go:generate go run github.com/tc-hib/go-winres@v0.3.3 make --in tools/appicon/winres.json --arch amd64
@@ -35,6 +35,9 @@ func main() {
 	show := func() { <-ready; w.Show(); w.Restore(); w.Focus() }
 	d := &Desktop{dir: dir}
 	d.v.Demo = len(os.Args) > 1 && os.Args[1] == "--demo"
+	if path := os.Getenv("DOTA_TIMER_VOICE_DIR"); !d.v.Demo && filepath.IsAbs(path) {
+		d.enableAudio(path)
+	}
 	app := application.New(application.Options{
 		Icon:           icon,
 		Services:       []application.Service{application.NewService(d)},

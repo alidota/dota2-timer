@@ -1,0 +1,95 @@
+package voicepack
+
+import (
+	"testing"
+	"time"
+	"timer/internal/match"
+	"timer/internal/reminder"
+)
+
+func event(id string, priority, expires int) reminder.Event {
+	return reminder.Event{Resource: id, Priority: priority, Channels: []string{"audio"}, Expires: expires}
+}
+func TestQueue(t *testing.T) {
+	var q Queue
+	a, b, c := event("a", 1, 2), event("b", 3, 0), event("c", 2, 1)
+	overlay := event("overlay", 100, 2)
+	overlay.Channels = []string{"overlay"}
+	duration := func(reminder.Event) time.Duration { return 2 * time.Second }
+	first := q.Step(0, 0, []reminder.Event{a, b, c, overlay}, duration)
+	if first.Resource != "b" {
+		t.Fatal(first)
+	}
+	if q.Step(time.Second, 1, nil, duration) != nil {
+		t.Fatal("overlap")
+	}
+	if next := q.Step(2*time.Second, 2, nil, duration); next == nil || next.Resource != "a" || q.Expired != 1 {
+		t.Fatal(next, q)
+	}
+	q.Reset()
+	if q.Step(2*time.Second, 2, []reminder.Event{a}, duration) == nil {
+		t.Fatal("busy after reset")
+	}
+}
+func TestPreview(t *testing.T) {
+	e := event("lotus.prepare", 1, 2)
+	if Preview(e) != 0 {
+		t.Fatal("wrong lead")
+	}
+	e.Lead = 15
+	if Preview(e) != 3*time.Second {
+		t.Fatal("short lotus")
+	}
+	e.Resource = "rune.power.prepare"
+	if Preview(e) != 0 {
+		t.Fatal("unknown position")
+	}
+}
+
+func TestPlaybackInterruptions(t *testing.T) {
+	for _, reason := range []string{"pause", "session", "rollback", "stale"} {
+		t.Run(reason, func(t *testing.T) {
+			clock := 1
+			s := match.State{Session: 1, Phase: match.Active, Mode: "玩家", Clock: &clock, Connection: match.Connected}
+			stops := 0
+			p := Player{Duration: Preview, Output: func(id string) bool {
+				if id == "" {
+					stops++
+				}
+				return true
+			}}
+			e := event("wisdom.execute", 1, 10)
+			if p.Update(0, s, []reminder.Event{e, e}) == nil {
+				t.Fatal("missing start")
+			}
+			switch reason {
+			case "pause":
+				s.Phase = match.Paused
+			case "session":
+				s.Session++
+			case "rollback":
+				clock--
+			case "stale":
+				s.Connection = match.Stale
+			}
+			p.Update(time.Second, s, nil)
+			s.Phase, s.Connection = match.Active, match.Connected
+			if p.Update(7*time.Second, s, nil) != nil || stops != 1 || p.Cancelled != 1 {
+				t.Fatal(stops, p)
+			}
+		})
+	}
+}
+
+func TestOutputFailure(t *testing.T) {
+	clock := 0
+	s := match.State{Session: 1, Phase: match.Active, Mode: "玩家", Clock: &clock, Connection: match.Connected}
+	p := Player{Duration: Preview, Output: func(string) bool { return false }}
+	if p.Update(0, s, []reminder.Event{event("wisdom.execute", 1, 2)}) != nil {
+		t.Fatal("false success")
+	}
+	p.Output = func(string) bool { return true }
+	if p.Update(time.Second, s, []reminder.Event{event("pull.execute", 1, 2)}) == nil {
+		t.Fatal("failed clip still busy")
+	}
+}

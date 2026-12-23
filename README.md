@@ -19,7 +19,7 @@ go run .
 
 ## M1 验收
 
-开发版只展示提醒记录。当前不播放真人录音、提示音，也没有浮窗。先从托盘退出已有实例再切换启动模式。
+开发版默认静音，保留文字记录，尚无浮窗。Windows 可单独启用本地试听。先从托盘退出已有实例再切换启动模式。
 
 ### 离线回放
 
@@ -51,3 +51,16 @@ main.go 管理 Wails 窗口与托盘，desktop.go、rules.go 连接服务与界�
 ## 0.1.5 开发版
 启动按钮在发送请求后显示启动中，检测到游戏进程或 GSI 连接后显示游戏运行中。游戏退出后等数秒即可恢复。底栏可开始或停止脱敏录制。
 标准预设中圣水符提前 15 秒、强化符提前 30 秒并保留到点提醒，莲花提前 15 秒。赏金符在所有预设中关闭并隐藏，仍可在高级编辑中将 bounty 的 Enabled 改为 true。加载旧配置时在内存中更新旧默认值，保留其他自定义提前量，保存后写入新版配置。
+
+### Phase 04 本地试听（Windows 11）
+
+从托盘退出旧进程。仅使用已获准本地试听的独立 WAV 目录，保留在仓库外。PowerShell 中将示例路径替换为实际绝对路径，再启动实局模式。
+
+```powershell
+$env:DOTA_TIMER_VOICE_DIR = 'D:\private\preview-04'
+.\bin\DotaTimer.exe
+```
+
+试听目录采用 24 kHz 单声道 16 位 PCM WAV。短版莲花用 lotus.prepare.wav（提前 15 秒，预留 3 秒），经验符、魔方、拉野分别用 wisdom.execute.wav、tormentor.execute.wav、pull.execute.wav（目标时刻，各预留 6 秒）。拉野默认关闭。仅启用含 audio 通道且匹配上述资源与提前量的事件。文件缺失或启动播放失败时保留文字记录。移除环境变量并重启可关闭试听。演示模式始终静音。
+
+执行 `go run ./tools/replay -audio preview testdata/match.replay` 可按局统计模拟播放、跳过、过期、取消和剩余条数。改用 `-audio all` 模拟每条音频占用 3 秒。两者均无需音频文件，也不会发声。
