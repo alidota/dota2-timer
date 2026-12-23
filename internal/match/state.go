@@ -22,14 +22,16 @@ const (
 )
 
 type State struct {
-	Connection ConnectionStatus
-	Phase      MatchPhase
-	Mode       string
-	Clock      *int
-	Session    uint64
-	issues     string
-	last       time.Duration
-	id         uint64
+	Connection  ConnectionStatus
+	Phase       MatchPhase
+	Mode        string
+	Clock       *int
+	Session     uint64
+	issues      string
+	last        time.Duration
+	id          uint64
+	nextGame    bool
+	reachedPlay bool
 }
 
 func (s State) Eligible() bool { return s.Blocked() == "" }
@@ -53,7 +55,7 @@ func (s State) Blocked() string {
 		return "缺少 clock_time"
 	}
 	if s.Session == 0 {
-		return "等待有效 matchid"
+		return "等待比赛开始"
 	}
 	return ""
 }
@@ -75,11 +77,6 @@ func (s *State) Update(p gsi.Packet, now time.Duration) {
 		return
 	}
 	s.Clock = m.Clock
-	id := p.ID()
-	if id != 0 && s.id != id {
-		s.id = id
-		s.Session++
-	}
 	team := strings.ToLower(p.Player.Team)
 	switch {
 	case m.Replay:
@@ -90,9 +87,6 @@ func (s *State) Update(p gsi.Packet, now time.Duration) {
 		s.Mode = "观战或录像"
 	default:
 		var reasons []string
-		if id == 0 {
-			reasons = append(reasons, "matchid 缺失或无效")
-		}
 		if team != "radiant" && team != "dire" && team != "2" && team != "3" {
 			reasons = append(reasons, "team_name 未识别")
 		}
@@ -114,11 +108,19 @@ func (s *State) Update(p gsi.Packet, now time.Duration) {
 		s.issues = strings.Join(reasons, "，")
 	}
 	switch m.State {
-	case "DOTA_GAMERULES_STATE_POST_GAME", "DOTA_GAMERULES_STATE_DISCONNECT":
+	case "DOTA_GAMERULES_STATE_POST_GAME":
+		s.Phase = End
+		if s.Mode == "玩家" || s.Mode == "未知" {
+			s.nextGame = true
+		}
+	case "DOTA_GAMERULES_STATE_DISCONNECT":
 		s.Phase = End
 	case "DOTA_GAMERULES_STATE_PRE_GAME", "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS":
 		if m.Paused == nil || m.Clock == nil {
 			return
+		}
+		if s.Mode == "玩家" {
+			s.trackSession(p.ID(), m.State == "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS")
 		}
 		if *m.Paused {
 			s.Phase = Paused
@@ -129,5 +131,24 @@ func (s *State) Update(p gsi.Packet, now time.Duration) {
 		}
 	case "DOTA_GAMERULES_STATE_HERO_SELECTION", "DOTA_GAMERULES_STATE_STRATEGY_TIME", "DOTA_GAMERULES_STATE_TEAM_SHOWCASE", "DOTA_GAMERULES_STATE_WAIT_FOR_MAP_TO_LOAD":
 		s.Phase = "准备中"
+		if s.Mode == "玩家" || s.Mode == "未知" {
+			s.nextGame = true
+		}
 	}
+}
+
+// trackSession runs only for confirmed player frames. A missing or late ID
+// must not clear deduplication state. Clock rollback alone never starts a game.
+func (s *State) trackSession(id uint64, inPlay bool) {
+	changedID := id != 0 && s.id != 0 && s.id != id
+	backToPre := s.reachedPlay && !inPlay
+	if s.Session == 0 || s.nextGame || backToPre || changedID {
+		s.Session++
+		s.id = 0
+		s.nextGame = false
+	}
+	if id != 0 {
+		s.id = id
+	}
+	s.reachedPlay = inPlay
 }

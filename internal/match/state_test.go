@@ -25,7 +25,7 @@ func TestState(t *testing.T) {
 	for _, id := range []string{"0", "null", `"bad"`, "-1", "18446744073709551615"} {
 		p.Map.ID = json.RawMessage(id)
 		s.Update(p, 7*time.Second)
-		if s.Eligible() || s.Session != 1 {
+		if !s.Eligible() || s.Session != 1 || s.id != 42 {
 			t.Fatal(s)
 		}
 	}
@@ -63,7 +63,7 @@ func TestVisibleClockWithBlockedReminders(t *testing.T) {
 	if s.Clock == nil || *s.Clock != 44 || s.Eligible() {
 		t.Fatal(s)
 	}
-	for _, field := range []string{"matchid", "paused", "activity"} {
+	for _, field := range []string{"paused", "activity"} {
 		if !strings.Contains(s.Blocked(), field) {
 			t.Fatal(s.Blocked())
 		}

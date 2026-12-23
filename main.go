@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 )
 
-const version = "0.1.1-dev"
+const version = "0.1.2-dev"
 
 //go:embed all:frontend/dist
 var assets embed.FS

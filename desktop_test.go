@@ -82,3 +82,48 @@ func TestListenerLifecycle(t *testing.T) {
 		t.Fatal("connection")
 	}
 }
+
+func TestSoloSessions(t *testing.T) {
+	d := Desktop{emit: func(View) {}, engine: reminder.Engine{Config: reminder.Preset("")}}
+	p, err := gsi.Decode([]byte(`{"map":{"name":"dota","paused":false},"player":{"team_name":"dire","activity":"playing"}}`), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	step := func(at, clock int, state string, session uint64, count int) {
+		t.Helper()
+		p.Map.Clock = &clock
+		p.Map.State = "DOTA_GAMERULES_STATE_" + state
+		d.advance(time.Duration(at)*time.Second, &p)
+		v := d.Snapshot()
+		if v.Match.Session != session || len(v.History) != count {
+			t.Fatalf("frame %d: %+v", at, v)
+		}
+		if state == "GAME_IN_PROGRESS" && !*p.Map.Paused && (v.Blocked != "" || len(v.Next) == 0) {
+			t.Fatalf("frame %d: no preview: %s", at, v.Blocked)
+		}
+	}
+	const live = "GAME_IN_PROGRESS"
+	step(0, -1, "PRE_GAME", 1, 0)
+	step(1, 0, live, 1, 1)
+	p.Map.ID = []byte("0")
+	step(2, 44, live, 1, 1)
+	p.Map.ID = []byte("42")
+	step(3, 46, live, 1, 2)
+	p.Map.ID = nil
+	*p.Map.Paused = true
+	step(4, 46, live, 1, 2)
+	*p.Map.Paused = false
+	step(5, 46, live, 1, 2)
+	d.advance(12*time.Second, nil)
+	step(13, 44, live, 1, 2)
+	step(14, 46, live, 1, 2)
+	step(15, 46, "POST_GAME", 1, 2)
+	step(16, 44, live, 2, 0)
+	step(17, 45, live, 2, 1)
+	step(18, -2, "PRE_GAME", 3, 0)
+	step(19, 0, live, 3, 1)
+	p.Map.ID = []byte("80")
+	step(20, 44, live, 3, 1)
+	p.Map.ID = []byte("81")
+	step(21, 45, live, 4, 0)
+}

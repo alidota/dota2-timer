@@ -4,7 +4,7 @@
 - 公开代码与授权资源分离，保留现有 MIT 正文。正式构建需额外私有流程，授权范围未确认。
 
 ## GSI（2026-12-22）
-按 [Dota 接入示例](https://github.com/qqquiu/dota2-webdraft)、[认证配置](https://docs.rs/dota-gsi/latest/dota/) 和 [字段示例](https://github.com/osztenkurden/dota2gsi) 选择 cfg/gamestate_integration 子目录，令牌仅本地保存。社区资料存在目录差异，须实机确认。仅订阅 map 和 player，后者用于区分视角。无有效正数比赛 ID、已知地图、单玩家阵营与 playing 活动或明确暂停状态时不调度。观战嵌套数据可能与录像相同，无法区分时合并显示并禁播。每 2 秒心跳，6 秒冻结。
+按 [Dota 接入示例](https://github.com/qqquiu/dota2-webdraft)、[认证配置](https://docs.rs/dota-gsi/latest/dota/) 和 [字段示例](https://github.com/osztenkurden/dota2gsi) 选择 cfg/gamestate_integration 子目录，令牌仅本地保存。社区资料存在目录差异，须实机确认。仅订阅 map 和 player，后者用于区分视角。仅在已知地图、单玩家阵营、playing 活动、明确暂停状态及比赛时钟均可用时调度。观战嵌套数据可能与录像相同，无法区分时合并显示并禁播。每 2 秒心跳，6 秒冻结。
 
 ## 调度与规则基线（2026-12-22）
 
@@ -22,3 +22,6 @@
 |屯、拉、封|自定义战术示例，首个目标分别为 01:53、01:15、00:55，按分钟重复。具体野点、阵营、英雄及路线待玩家调整，默认关闭，部分预设开启|
 
 仅凭当前字段不能可靠区分所有训练、自定义房、Turbo 与正常比赛。视角判定和 map.name 白名单必须用实际客户端数据校准。单实例通过 Wails 官方 API，开发窗口使用 Call.ByName 和 Events，参见 [Wails v3](https://v3.wails.io/getting-started/your-first-app/)。
+
+## 单人人机会话（2026-12-23）
+实机反馈单人人机有时钟但无有效 matchid。首次确认玩家处于赛前或比赛进行阶段就建立进程内会话。有效 ID 只作辅助，迟到时关联当前会话，缺失不清空。已知 ID 切换、看到赛后或新选人准备阶段后再进入比赛、进行中回到赛前均可识别新局。暂停、短暂断流和单独时间回退保留去重记录。无 ID 且断流覆盖全部换局阶段时无法可靠识别换局，优先避免重播。
