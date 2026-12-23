@@ -20,13 +20,21 @@ func (d *Desktop) enableAudio(dir string) {
 			sound.Call(0, 0, 0)
 			return true
 		}
-		// Only the fixed preview catalog can reach this point.
-		path, err := windows.UTF16PtrFromString(filepath.Join(dir, resource+".wav"))
-		if err != nil {
-			return false
+		const async, noDefault, memory, fileName = 1, 2, 4, 0x20000
+		var ok uintptr
+		if len(bundledVoice) > 0 {
+			clip := bundledVoice[resource]
+			if clip == "" {
+				return false
+			}
+			ok, _, _ = sound.Call(uintptr(unsafe.Pointer(unsafe.StringData(clip))), 0, async|noDefault|memory)
+		} else {
+			path, err := windows.UTF16PtrFromString(filepath.Join(dir, resource+".wav"))
+			if err != nil {
+				return false
+			}
+			ok, _, _ = sound.Call(uintptr(unsafe.Pointer(path)), 0, async|noDefault|fileName)
 		}
-		const async, noDefault, fileName = 1, 2, 0x20000
-		ok, _, _ := sound.Call(uintptr(unsafe.Pointer(path)), 0, async|noDefault|fileName)
 		if ok == 0 {
 			slog.Warn("audio unavailable", "resource", resource)
 		}

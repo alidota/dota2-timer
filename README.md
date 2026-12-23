@@ -19,7 +19,7 @@ go run .
 
 ## M1 验收
 
-开发版默认静音，保留文字记录，尚无浮窗。Windows 可单独启用本地试听。先从托盘退出已有实例再切换启动模式。
+普通版默认静音，保留文字记录，尚无浮窗。Windows 可单独启用本地试听。先从托盘退出已有实例再切换启动模式。
 
 ### 离线回放
 
@@ -54,13 +54,17 @@ main.go 管理 Wails 窗口与托盘，desktop.go、rules.go 连接服务与界�
 
 ### Phase 04 本地试听（Windows 11）
 
-从托盘退出旧进程。仅使用已获准本地试听的独立 WAV 目录，保留在仓库外。PowerShell 中将示例路径替换为实际绝对路径，再启动实局模式。
+从托盘退出旧进程，双击 DotaTimer-Voice.exe 即可在实局启用内置语音。只需这一个 EXE。演示模式静音。内置版优先使用内置资源。
+
+维护者在构建前端和图标后，可在本机运行 `python3 tools/build_voice.py /path/to/preview-04` 生成 `bin/DotaTimer-Voice.exe`。仅限私人试听，分发前确认许可和署名。
+
+普通版 DotaTimer.exe 仍可选配外部目录。仅使用已获准本地试听的独立 WAV 目录，保留在仓库外。PowerShell 中将示例路径替换为实际绝对路径，再启动实局模式。
 
 ```powershell
 $env:DOTA_TIMER_VOICE_DIR = 'D:\private\preview-04'
 .\bin\DotaTimer.exe
 ```
 
-试听目录采用 24 kHz 单声道 16 位 PCM WAV。短版莲花用 lotus.prepare.wav（提前 15 秒，预留 3 秒），经验符、魔方、拉野分别用 wisdom.execute.wav、tormentor.execute.wav、pull.execute.wav（目标时刻，各预留 6 秒）。拉野默认关闭。仅启用含 audio 通道且匹配上述资源与提前量的事件。文件缺失或启动播放失败时保留文字记录。移除环境变量并重启可关闭试听。演示模式始终静音。
+试听目录采用 24 kHz 单声道 16 位 PCM WAV。短版莲花用 lotus.prepare.wav（提前 15 秒，预留 3 秒），经验符、魔方、拉野分别用 wisdom.execute.wav、tormentor.execute.wav、pull.execute.wav（目标时刻，各预留 6 秒）。拉野默认关闭。仅启用含 audio 通道且匹配上述资源与提前量的事件。文件缺失或启动播放失败时保留文字记录。普通版移除环境变量并重启可关闭试听。演示模式始终静音。
 
 执行 `go run ./tools/replay -audio preview testdata/match.replay` 可按局统计模拟播放、跳过、过期、取消和剩余条数。改用 `-audio all` 模拟每条音频占用 3 秒。两者均无需音频文件，也不会发声。

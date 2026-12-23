@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 )
 
-const version = "0.1.6-dev"
+const version = "0.1.7-dev"
 
 //go:generate go run ./tools/appicon
 //go:generate go run github.com/tc-hib/go-winres@v0.3.3 make --in tools/appicon/winres.json --arch amd64
@@ -20,6 +20,12 @@ var icon []byte
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+var bundledVoice map[string]string
+
+func audioEnabled(demo, bundled, external bool) bool {
+	return !demo && (bundled || external)
+}
 
 func main() {
 	dir, err := os.UserConfigDir()
@@ -35,7 +41,7 @@ func main() {
 	show := func() { <-ready; w.Show(); w.Restore(); w.Focus() }
 	d := &Desktop{dir: dir}
 	d.v.Demo = len(os.Args) > 1 && os.Args[1] == "--demo"
-	if path := os.Getenv("DOTA_TIMER_VOICE_DIR"); !d.v.Demo && filepath.IsAbs(path) {
+	if path := os.Getenv("DOTA_TIMER_VOICE_DIR"); audioEnabled(d.v.Demo, len(bundledVoice) > 0, filepath.IsAbs(path)) {
 		d.enableAudio(path)
 	}
 	app := application.New(application.Options{
