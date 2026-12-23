@@ -1,33 +1,43 @@
+import "./style.css";
+import "./themes.css";
 import { Call, Events } from "@wailsio/runtime";
 import {
-	ArrowRight,
+	Bell,
 	Cable,
-	ChevronRight,
-	CircleAlert,
 	CircleCheck,
 	CircleDot,
-	Clock3,
 	History,
+	Hourglass,
+	LayoutDashboard,
 	ListOrdered,
+	Palette,
+	PanelsTopLeft,
 	Play,
-	Radio,
 	RefreshCw,
-	SlidersHorizontal,
+	Settings,
 	Square,
 	StepForward,
+	Timer,
 	Trash2,
+	Volume2,
 	Wrench,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { clock } from "./clock";
+import { Dashboard, Switch } from "./Dashboard";
 import { Editor } from "./Editor";
 import { EventIcon } from "./EventIcon";
-import { type Config, schedule } from "./rules";
-import "./style.css";
 import { Overlay } from "./Overlay";
+import type { Config } from "./rules";
+import {
+	AudioSettings,
+	OverlaySettings,
+	ThemeChoice,
+	Welcome,
+} from "./Settings";
 
-type Reminder = {
+export type Reminder = {
 	ID: string;
 	Trigger: number;
 	Name: string;
@@ -35,6 +45,22 @@ type Reminder = {
 	Lead: number;
 };
 export type View = {
+	Prefs: {
+		Theme: "jade" | "river";
+		Welcomed: boolean;
+		Muted: boolean;
+		Hidden: boolean;
+		Tone: boolean;
+		Volume: number;
+		Size: number;
+		Opacity: number;
+		Position: number;
+		QuitOnClose: boolean;
+	};
+	Build: string;
+	HasVoice: boolean;
+	Autostart: boolean;
+	StartupAvailable: boolean;
 	Overlay: {
 		Available: boolean;
 		Preview: boolean;
@@ -65,7 +91,8 @@ export type View = {
 		Clock: number | null;
 	};
 };
-const pages = ["比赛概览", "提醒规则", "连接诊断"];
+const pages = ["比赛概览", "提醒设置", "语音设置", "浮窗设置", "通用设置"];
+const icons = [LayoutDashboard, Bell, Volume2, PanelsTopLeft, Settings];
 function Timeline({
 	past = false,
 	previous = false,
@@ -103,119 +130,6 @@ function Timeline({
 		</section>
 	);
 }
-function Overview({
-	v,
-	config,
-	go,
-}: {
-	v: View;
-	config?: Config;
-	go: (n: number) => void;
-}) {
-	const m = v.Match;
-	const now = m.Clock;
-	const next = v.Next?.[0];
-	const idle = now === null && !v.History?.length;
-	const ready = v.Setup === "配置正常" && v.Listener.startsWith("127.");
-	const needsSetup = !v.Demo && !ready;
-	const waiting = m.Connection === "等待游戏" || m.Phase === "无比赛";
-	const warn =
-		needsSetup ||
-		!v.Enabled ||
-		(!waiting && v.Blocked && m.Phase !== "已结束" && m.Phase !== "准备中");
-	return (
-		<section>
-			<div className="heading">
-				<h1>
-					{v.Demo ? `合成回放 · ${m.Phase}` : waiting ? "等待比赛" : m.Phase}
-				</h1>
-				<button type="button" className="link" onClick={() => go(1)}>
-					<SlidersHorizontal />
-					已启用 {v.Enabled} 条规则
-					<ChevronRight />
-				</button>
-			</div>
-			<div className="readout">
-				<div>
-					<span className="muted">
-						{m.Connection === "数据中断" ? "比赛时钟 · 已冻结" : "比赛时钟"}
-					</span>
-					<strong className="digits">
-						{now === null ? "--:--" : clock(now)}
-					</strong>
-				</div>
-				<div>
-					<span className="muted">下一条提醒</span>
-					<strong>
-						{next ? (
-							<>
-								<EventIcon id={next.ID} />
-								{next.Name}
-							</>
-						) : (
-							"—"
-						)}
-					</strong>
-				</div>
-				<div>
-					<span className="muted">距离提醒</span>
-					<strong className="blue">
-						{next && now !== null ? clock(next.Trigger - now) : "—"}
-					</strong>
-				</div>
-			</div>
-			<div className={warn ? "notice warn" : "notice"}>
-				{warn ? <CircleAlert /> : <Radio />}
-				<span>
-					{!v.Enabled
-						? "请至少启用一条提醒规则"
-						: needsSetup
-							? `连接需要检查 · ${v.Setup === "配置正常" ? v.Listener : v.Setup || v.Listener}`
-							: waiting
-								? "进入比赛后，将根据游戏时钟自动开始提醒。"
-								: v.Blocked || `提醒运行中 · ${m.Mode}视角`}
-				</span>
-				<button
-					type="button"
-					className="link"
-					onClick={() => go(v.Enabled ? 2 : 1)}
-				>
-					{v.Enabled ? "查看诊断" : "编辑规则"}
-					<ArrowRight />
-				</button>
-			</div>
-			{idle ? (
-				<section className="standby">
-					<h2>
-						<Clock3 />
-						已启用的提醒
-					</h2>
-					<div className="catalog">
-						{config?.Rules?.filter((r) => r.Enabled).map((r) => (
-							<div key={r.ID}>
-								<span className="name">
-									<EventIcon id={r.ID} />
-									{r.Name}
-								</span>
-								<small>{schedule(r)}</small>
-							</div>
-						))}
-					</div>
-					{!v.Enabled && <p className="empty">暂无启用的规则</p>}
-				</section>
-			) : (
-				<div className="split">
-					<Timeline items={v.Next} />
-					<Timeline
-						past
-						previous={waiting || m.Phase === "准备中"}
-						items={v.History}
-					/>
-				</div>
-			)}
-		</section>
-	);
-}
 const isOverlay = new URLSearchParams(location.search).has("overlay");
 if (isOverlay) document.documentElement.classList.add("overlay");
 
@@ -245,12 +159,12 @@ function App() {
 		return off;
 	}, []);
 	if (isOverlay) return <Overlay view={v} />;
-	async function act(op: string) {
+	async function act(op: string, value = path.trim()) {
 		lock(true);
 		report("");
 		ask(false);
 		try {
-			await Call.ByName("main.Desktop.Action", op, path.trim());
+			await Call.ByName("main.Desktop.Action", op, value);
 		} catch (e) {
 			report(String(e));
 		} finally {
@@ -280,190 +194,263 @@ function App() {
 			)}
 		</button>
 	);
+	const river = v.Prefs.Theme === "river";
+	const guide = !v.Prefs.Welcomed && !v.Demo;
+	const controls = { v, act, busy };
+	const nav = (
+		<nav aria-label="主导航">
+			{pages.map((name, i) => {
+				const Icon = icons[i];
+				return (
+					<button
+						key={name}
+						className="navItem"
+						title={name}
+						aria-label={name}
+						type="button"
+						aria-pressed={page === i}
+						onClick={() => {
+							go(i);
+							ask(false);
+						}}
+					>
+						{!river && <Icon className="navIcon" />}
+						{name}
+					</button>
+				);
+			})}
+		</nav>
+	);
 	return (
-		<main>
+		<main className={river ? "app river" : "app jade"}>
 			<header>
 				<div className="brand">
-					<img src="/timer.png" width="26" height="26" alt="" />
-					Dota Timer
+					{river ? <Hourglass /> : <Timer />} Dota Timer
 				</div>
-				<nav aria-label="主导航">
-					{pages.map((name, i) => (
-						<button
-							type="button"
-							key={name}
-							aria-pressed={page === i}
-							onClick={() => {
-								go(i);
-								ask(false);
-							}}
-						>
-							{name}
-						</button>
-					))}
-				</nav>
+				{!guide && river && nav}
 				<button
-					className={running ? "gameRunning" : "primary"}
 					type="button"
-					disabled={busy || running || v.Launching}
-					onClick={() => act(v.Demo ? "step" : "launch")}
+					className="themeFlip"
+					title="切换主题"
+					disabled={busy}
+					onClick={() => act("theme", river ? "jade" : "river")}
 				>
-					{v.Demo ? (
-						<>
-							<StepForward />
-							下一帧
-						</>
-					) : running ? (
-						<>
-							<CircleCheck />
-							游戏运行中
-						</>
-					) : v.Launching ? (
-						"启动中…"
-					) : (
-						<>
-							<Play />
-							启动 Dota 2
-						</>
-					)}
+					<Palette />
+					{river ? "翡翠时间轴" : "河道交锋"}
 				</button>
-			</header>
-			<div className="body">
-				{(error || v.Message) && (
-					<p className={error ? "feedback danger" : "feedback"} role="status">
-						{error || v.Message}
-					</p>
-				)}
-				{page === 0 && <Overview v={v} config={saved} go={go} />}
-				<div hidden={page !== 1}>
-					{saved && <Editor preset={v.Preset} saved={saved} onSave={save} />}
-				</div>
-				{page === 2 && (
-					<section>
-						<div className="heading">
-							<h1>连接诊断</h1>
-						</div>
-						<h2>
-							<Cable />
-							游戏状态
-						</h2>
-						<dl>
-							<dt>GSI 配置</dt>
-							<dd>
-								{v.Setup === "配置正常" && <CircleCheck />}
-								{v.Setup || "未知"}
-							</dd>
-							<dt>本地监听</dt>
-							<dd>{v.Listener}</dd>
-							<dt>比赛状态</dt>
-							<dd>
-								{v.Match.Connection} · {v.Match.Phase} ·{" "}
-								{v.Match.Mode || "视角未识别"}
-							</dd>
-							<dt>提醒状态</dt>
-							<dd>{!v.Enabled ? "未启用规则" : v.Blocked || "运行中"}</dd>
-							<dt>启动参数</dt>
-							<dd>未检测</dd>
-						</dl>
-						{!v.Demo && (
+				{!guide && (
+					<button
+						className={running ? "gameRunning" : "primary"}
+						type="button"
+						disabled={busy || running || v.Launching}
+						onClick={() => act(v.Demo ? "step" : "launch")}
+					>
+						{v.Demo ? (
 							<>
-								<h2>
-									<Wrench />
-									安装与配置
-								</h2>
-								<dl>
-									<dt>Steam</dt>
-									<dd>{v.Install.Steam || "未发现"}</dd>
-									<dt>Dota 2</dt>
-									<dd>{v.Install.Game || "未发现"}</dd>
-								</dl>
-								<form
-									onSubmit={(e) => {
-										e.preventDefault();
-										act("discover");
-									}}
-								>
-									<input
-										aria-label="安装目录"
-										value={path}
-										onChange={(e) => input(e.target.value)}
-										placeholder="Steam、游戏库或游戏目录，留空自动查找"
-									/>
-									<button type="submit" disabled={busy}>
-										<RefreshCw />
-										重新发现
-									</button>
-								</form>
-								<div className="tools">
-									<button
-										type="button"
-										disabled={busy}
-										onClick={() => act("install")}
-									>
-										安装 / 修复 GSI
-									</button>
-									<button
-										type="button"
-										disabled={busy}
-										className="danger"
-										onClick={() => (confirm ? act("remove") : ask(true))}
-									>
-										<Trash2 />
-										{confirm ? "确认移除" : "移除专属配置"}
-									</button>
-									{confirm && (
-										<button type="button" onClick={() => ask(false)}>
-											取消
-										</button>
-									)}
-								</div>
-								<p className="hint">
-									修改配置后请重新启动 Dota 2。启动选项中请保留已有参数。
-								</p>
+								<StepForward />
+								下一帧
+							</>
+						) : running ? (
+							<>
+								<CircleCheck />
+								游戏运行中
+							</>
+						) : v.Launching ? (
+							"启动中…"
+						) : (
+							<>
+								<Play />
+								启动 Dota 2
 							</>
 						)}
-					</section>
+					</button>
 				)}
+			</header>
+			<div className={guide ? "workspace guide" : "workspace"}>
+				{!guide && !river && nav}
+				<div className="body">
+					{(error || v.Message) && (
+						<p className={error ? "feedback danger" : "feedback"} role="status">
+							{error || v.Message}
+						</p>
+					)}
+					{guide ? (
+						<Welcome {...controls} go={go} />
+					) : (
+						<>
+							{page === 0 && (
+								<>
+									<Dashboard {...controls} go={go} config={saved} />
+									{!!v.History?.length && (
+										<details className="panel history">
+											<summary>触发记录 · {v.History.length}</summary>
+											<Timeline
+												past
+												previous={
+													v.Match.Connection !== "已连接" ||
+													v.Match.Phase === "无比赛"
+												}
+												items={v.History}
+											/>
+										</details>
+									)}
+								</>
+							)}
+							<div className="panel settings" hidden={page !== 1}>
+								{saved && (
+									<Editor preset={v.Preset} saved={saved} onSave={save} />
+								)}
+							</div>
+							{page === 2 && (
+								<div className="panel settings">
+									<AudioSettings {...controls} />
+								</div>
+							)}
+							{page === 3 && (
+								<div className="panel settings">
+									<OverlaySettings {...controls} />
+								</div>
+							)}
+							{page === 4 && (
+								<section className="panel settings">
+									<h1>通用设置</h1>
+									<ThemeChoice {...controls} />
+									{v.StartupAvailable && (
+										<div className="setting">
+											登录 Windows 后启动 Dota Timer
+											<Switch
+												label="登录后启动"
+												disabled={busy}
+												checked={v.Autostart}
+												onChange={() => act("autostart")}
+											/>
+										</div>
+									)}
+									<div className="setting">
+										关闭窗口时保留在托盘
+										<Switch
+											label="关闭窗口时保留在托盘"
+											checked={!v.Prefs.QuitOnClose}
+											disabled={busy}
+											onChange={() => act("quit-on-close")}
+										/>
+									</div>
+									<div className="setting">
+										Dota Timer · {v.Build}
+										<button
+											type="button"
+											disabled={busy || v.Demo}
+											onClick={() => {
+												go(0);
+												act("welcome", "false");
+											}}
+										>
+											重新查看引导
+										</button>
+									</div>
+									<div className="heading">
+										<h1>连接诊断</h1>
+									</div>
+									<h2>
+										<Cable />
+										游戏状态
+									</h2>
+									<dl>
+										<dt>GSI 配置</dt>
+										<dd>
+											{v.Setup === "配置正常" && <CircleCheck />}
+											{v.Setup || "未知"}
+										</dd>
+										<dt>本地监听</dt>
+										<dd>{v.Listener}</dd>
+										<dt>比赛状态</dt>
+										<dd>
+											{v.Match.Connection} · {v.Match.Phase} ·{" "}
+											{v.Match.Mode || "视角未识别"}
+										</dd>
+										<dt>提醒状态</dt>
+										<dd>{!v.Enabled ? "未启用规则" : v.Blocked || "运行中"}</dd>
+										<dt>启动参数</dt>
+										<dd>未检测</dd>
+									</dl>
+									{!v.Demo && (
+										<>
+											<h2>
+												<Wrench />
+												安装与配置
+											</h2>
+											<dl>
+												<dt>Steam</dt>
+												<dd>{v.Install.Steam || "未发现"}</dd>
+												<dt>Dota 2</dt>
+												<dd>{v.Install.Game || "未发现"}</dd>
+											</dl>
+											<form
+												onSubmit={(e) => {
+													e.preventDefault();
+													act("discover");
+												}}
+											>
+												<input
+													aria-label="安装目录"
+													value={path}
+													onChange={(e) => input(e.target.value)}
+													placeholder="Steam、游戏库或游戏目录，留空自动查找"
+												/>
+												<button type="submit" disabled={busy}>
+													<RefreshCw />
+													重新发现
+												</button>
+											</form>
+											<div className="tools">
+												<button
+													type="button"
+													disabled={busy}
+													onClick={() => act("install")}
+												>
+													安装 / 修复 GSI
+												</button>
+												<button
+													type="button"
+													disabled={busy}
+													className="danger"
+													onClick={() => (confirm ? act("remove") : ask(true))}
+												>
+													<Trash2 />
+													{confirm ? "确认移除" : "移除专属配置"}
+												</button>
+												{confirm && (
+													<button type="button" onClick={() => ask(false)}>
+														取消
+													</button>
+												)}
+											</div>
+											<p className="hint">
+												修改配置后请重新启动 Dota 2。启动选项中请保留已有参数。
+											</p>
+										</>
+									)}
+								</section>
+							)}
+						</>
+					)}
+				</div>
 			</div>
 			<footer>
-				<button className="link" type="button" onClick={() => go(2)}>
+				<button
+					className="link"
+					disabled={guide}
+					type="button"
+					onClick={() => go(4)}
+				>
 					<i className={connected ? "online" : ""} />
 					{v.Demo ? "离线回放" : v.Match.Connection}
 				</button>
-				{!v.Demo && record}
+				<span>{v.Demo ? "" : v.Setup}</span>
 				<span className="spacer" />
+				{v.Overlay.ShortcutError && <span>快捷键冲突</span>}
+				{!v.Demo && !guide && record}
 				<span>规则 {v.Version}</span>
-				{v.Overlay.Available && (
-					<>
-						{v.Overlay.ShortcutError && <span>快捷键冲突，请用按钮</span>}
-						{(v.Match.Connection === "等待游戏" ||
-							(v.Match.Connection === "已连接" &&
-								v.Match.Phase === "无比赛")) && (
-							<button
-								className="link"
-								type="button"
-								onClick={() => act("overlay-preview")}
-							>
-								{v.Overlay.Preview ? "结束预览" : "预览浮窗"}
-							</button>
-						)}
-						<button
-							type="button"
-							className="link"
-							onClick={() => act("overlay")}
-						>
-							{v.Overlay.Hidden ? "开启浮窗" : "关闭浮窗"}
-							{!v.Overlay.ShortcutError && " · Ctrl+Alt+O"}
-						</button>
-						<button
-							type="button"
-							className="link"
-							onClick={() => act("overlay-move")}
-						>
-							换位置{!v.Overlay.ShortcutError && " · Ctrl+Alt+P"}
-						</button>
-					</>
-				)}
 			</footer>
 		</main>
 	);

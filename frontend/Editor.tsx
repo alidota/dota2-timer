@@ -163,6 +163,8 @@ export function Editor({
 						<span>事件</span>
 						<span>比赛时间</span>
 						<span>提前量（秒）</span>
+						<span>语音</span>
+						<span>浮窗</span>
 						<span>启用</span>
 					</div>
 					{draft.Rules?.filter((r) => r.ID !== "bounty" || r.Enabled).map(
@@ -186,6 +188,31 @@ export function Editor({
 										change({ ...inputs, [r.ID]: e.target.value });
 									}}
 								/>
+								{["audio", "overlay"].map((ch) => (
+									<input
+										type="checkbox"
+										key={ch}
+										aria-label={r.Name + (ch === "audio" ? "语音" : "浮窗")}
+										checked={r.Channels.includes(ch)}
+										disabled={busy}
+										onChange={() => {
+											const Channels = r.Channels.includes(ch)
+												? r.Channels.filter((c) => c !== ch)
+												: [...r.Channels, ch];
+											if (!Channels.length) {
+												notify("请保留一个提醒通道，或关闭整条规则。");
+												return;
+											}
+											edit();
+											set({
+												...draft,
+												Rules: (draft.Rules ?? []).map((item) =>
+													item === r ? { ...r, Channels } : item,
+												),
+											});
+										}}
+									/>
+								))}
 								<input
 									type="checkbox"
 									role="switch"

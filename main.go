@@ -8,9 +8,10 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 )
 
-const version = "0.1.8-dev"
+const version = "0.1.9-dev"
 
 //go:generate go run ./tools/appicon
 //go:generate go run github.com/tc-hib/go-winres@v0.3.3 make --in tools/appicon/winres.json --arch amd64
@@ -51,9 +52,27 @@ func main() {
 		Assets:         application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
 		SingleInstance: &application.SingleInstanceOptions{UniqueID: "io.dotatimer.desktop", OnSecondInstanceLaunch: func(application.SecondInstanceData) { go show() }},
 		OnShutdown:     func() { d.close(); slog.Info("shutdown") }})
-	w = app.Window.NewWithOptions(application.WebviewWindowOptions{Title: "Dota Timer · " + version, Width: 960, Height: 760, URL: "/"})
+	if runtime.GOOS == "windows" && !d.v.Demo {
+		enabled, err := app.Autostart.IsEnabled()
+		d.v.StartupAvailable = err == nil
+		d.v.Autostart = enabled
+		d.setStartup = func(enable bool) error {
+			if enable {
+				return app.Autostart.Enable()
+			}
+			return app.Autostart.Disable()
+		}
+	}
+	w = app.Window.NewWithOptions(application.WebviewWindowOptions{Title: "Dota Timer · " + version, Width: 1060, Height: 800, MinWidth: 720, MinHeight: 600, URL: "/"})
 	close(ready)
-	w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) { e.Cancel(); w.Hide() })
+	w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		e.Cancel()
+		if d.Snapshot().Prefs.QuitOnClose {
+			go app.Quit()
+		} else {
+			w.Hide()
+		}
+	})
 	tray := app.SystemTray.New()
 	tray.SetIcon(icon)
 	tray.SetDarkModeIcon(icon)

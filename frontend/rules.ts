@@ -2,6 +2,7 @@ import { clock } from "./clock.ts";
 
 export type Rule = {
 	ID: string;
+	Channels: string[];
 	Name: string;
 	Enabled: boolean;
 	Before: number[];

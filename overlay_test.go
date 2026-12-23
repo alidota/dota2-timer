@@ -57,6 +57,7 @@ func TestOverlayPosition(t *testing.T) {
 
 func TestOverlayPreview(t *testing.T) {
 	d := Desktop{emit: func(View) {}}
+	d.loadPreferences()
 	d.v.Demo = true
 	d.v.Match.Connection = match.Waiting
 	d.v.Overlay.Available = true

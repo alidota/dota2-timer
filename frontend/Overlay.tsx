@@ -4,9 +4,17 @@ import type { View } from "./main";
 import "./overlay.css";
 
 export function Overlay({ view }: { view?: View }) {
-	if (view?.Overlay.Preview)
+	if (!view) return null;
+	const style = {
+		backgroundColor: `rgba(13,22,34,${view.Prefs.Opacity / 100})`,
+		transform: `scale(${view.Prefs.Size / 100})`,
+		transformOrigin: ["top right", "bottom right", "bottom left", "top left"][
+			view.Prefs.Position % 4
+		],
+	};
+	if (view.Overlay.Preview)
 		return (
-			<aside className="hud">
+			<aside className="hud" style={style}>
 				<div className="hudTitle">
 					<span>浮窗预览 · 模拟数据</span>
 					<span>距离提醒</span>
@@ -32,7 +40,7 @@ export function Overlay({ view }: { view?: View }) {
 	const rows = current.length ? current : upcoming;
 	if (!rows.length) return null;
 	return (
-		<aside className="hud">
+		<aside className="hud" style={style}>
 			<div className="hudTitle">
 				<span>
 					{view.Demo ? "回放" : "比赛"} · {clock(now)}

@@ -32,3 +32,23 @@ test("changes preserve all remaining rule fields", () => {
 	config.Rules.find((r) => r.ID === "neutral").Before = [30, 0];
 	assert.deepEqual(updated, config);
 });
+
+import { axis, markers } from "./timeline.ts";
+
+test("timeline uses trigger seconds, groups collisions and handles pregame", () => {
+	const a = axis(157);
+	assert.equal(a.start, 0);
+	assert.equal(a.end, 360);
+	const entries = [
+		{ Name: "莲花", Trigger: 165 },
+		{ Name: "野怪", Trigger: 165 },
+		{ Name: "圣水符", Trigger: 225 },
+		{ Name: "强化符", Trigger: 330 },
+	];
+	const pts = markers(a, entries);
+	assert.equal(pts.length, 3);
+	assert.equal(pts[0].names.length, 2);
+	assert.ok(pts[0].pct < 50 && pts[1].pct < (100 * 4) / 6);
+	assert.equal(axis(-10).start, -60);
+	assert.ok(axis(5500).end > 5500);
+});

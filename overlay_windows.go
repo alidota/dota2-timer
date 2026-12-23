@@ -21,7 +21,7 @@ func setupOverlay(app *application.App, d *Desktop) {
 		},
 	})
 	var mu sync.Mutex
-	slot := 0
+
 	place := func(advance bool) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -29,10 +29,17 @@ func setupOverlay(app *application.App, d *Desktop) {
 		if len(screens) == 0 {
 			return
 		}
+		d.mu.Lock()
+		p := d.v.Prefs
 		if advance {
-			slot++
+			p.Position = (p.Position + 1) % (4 * len(screens))
+			if err := d.savePreferences(p); err != nil {
+				d.v.Message = "浮窗位置保存失败"
+				d.publish()
+			}
 		}
-		slot %= 4 * len(screens)
+		d.mu.Unlock()
+		slot := p.Position % (4 * len(screens))
 		area := screens[slot/4].WorkArea
 		window.SetPosition(overlayXY(area.X, area.Y, area.Width, area.Height, slot%4))
 	}

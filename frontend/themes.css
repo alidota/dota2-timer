@@ -1,0 +1,709 @@
+.app {
+	--ink: #1d304a;
+	--sub: #536481;
+	--line: #dce4ee;
+	--blue: #008653;
+	--soft: #e1f8ef;
+	--paper: white;
+	--wash: #f4f7fc;
+	--serif: Georgia, "Songti SC", "SimSun", serif;
+	color: var(--ink);
+	background: var(--wash);
+	padding: 0;
+	max-width: none;
+	font-size: 14px;
+	accent-color: var(--blue);
+}
+.app.river {
+	--blue: #892e21;
+	--soft: #f7e7d9;
+	--ink: #18243a;
+	--sub: #705f58;
+	--line: #dfd3c6;
+	--paper: #fffdf9;
+	--wash: #f7f2ec;
+}
+.app header,
+.app footer {
+	display: flex;
+	background: var(--paper);
+	padding: 0 20px;
+	gap: 14px;
+	height: 60px;
+}
+.app footer {
+	height: auto;
+	min-height: 42px;
+	font-size: 12px;
+	padding-block: 4px;
+}
+.app .brand {
+	font-size: 20px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+.brand svg {
+	color: var(--blue);
+	width: 25px;
+	height: 25px;
+}
+.river .brand {
+	font: italic bold 22px var(--serif);
+}
+.themeFlip {
+	margin-left: auto;
+	color: var(--blue);
+	background: transparent;
+	border-color: var(--line);
+}
+.app .primary:hover {
+	background: var(--blue);
+	filter: brightness(0.92);
+}
+.workspace {
+	display: grid;
+	grid-template-columns: clamp(144px, 16vw, 206px) minmax(0, 1fr);
+	min-height: 0;
+}
+.app .body {
+	padding: 22px;
+	margin: 0;
+	min-height: 0;
+}
+.river .workspace,
+.workspace.guide {
+	grid-template-columns: 1fr;
+}
+.jade nav {
+	background: white;
+	border-right: 1px solid var(--line);
+	flex-direction: column;
+	gap: 8px;
+	padding: 24px 10px;
+	overflow: auto;
+}
+:where(.jade) :where(nav) button.navItem {
+	height: 48px;
+	width: 100%;
+	border: 0;
+	border-radius: 9px;
+	justify-content: flex-start;
+	padding: 0 14px;
+	gap: 13px;
+	font-size: 15px;
+}
+.jade .navItem .navIcon {
+	width: 19px;
+	height: 19px;
+}
+:where(.jade) :where(nav) button.navItem[aria-pressed="true"] {
+	background: var(--soft);
+	color: var(--blue);
+	box-shadow: inset 3px 0 var(--blue);
+}
+.river nav {
+	margin-left: 2vw;
+	gap: clamp(10px, 2vw, 32px);
+}
+:where(.river) :where(nav) button.navItem {
+	color: var(--ink);
+}
+:where(.river) :where(nav) button.navItem[aria-pressed="true"] {
+	color: var(--blue);
+}
+.panel {
+	background: var(--paper);
+	border: 1px solid var(--line);
+	padding: 20px;
+	border-radius: 14px;
+	box-shadow: 0 4px 16px #243d6607;
+	min-width: 0;
+}
+.dashboard,
+.history,
+.settings,
+.welcome {
+	max-width: 1200px;
+	margin: auto;
+}
+.dashboard {
+	display: grid;
+	gap: 18px;
+	grid-template-columns: minmax(0, 1fr);
+}
+.dashboard h2 {
+	font-size: 18px;
+	margin: 0 0 16px;
+}
+.dashboard .notice {
+	margin: 0;
+}
+.hero,
+.lower {
+	display: grid;
+	gap: 18px;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr);
+}
+.clockFace,
+.focusEvent {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.clockFace,
+.focusEvent > div {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+}
+.jade .clockFace,
+.jade .focusEvent {
+	background: white;
+	border: 1px solid var(--line);
+	border-radius: 15px;
+	min-height: clamp(128px, 19vh, 180px);
+	padding: 16px 22px;
+}
+.jade .clockFace {
+	border-color: #68c59e;
+	align-items: flex-start;
+}
+.hero span {
+	font-size: 16px;
+	font-weight: 600;
+}
+.hero strong,
+.entry strong,
+.entry time {
+	font: 700 clamp(40px, 6.8vw, 92px) / 1 var(--mono);
+	letter-spacing: -0.055em;
+}
+.focusEvent > div {
+	flex: 1;
+	justify-content: center;
+	align-items: center;
+}
+.focusEvent > :where(div) + div {
+	border-left: 1px solid var(--line);
+}
+.focusEvent strong {
+	color: var(--blue);
+	font-size: clamp(27px, 4.1vw, 62px);
+}
+.focusEvent b {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	line-height: 1.22;
+	font-size: clamp(18px, 2.35vw, 34px);
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	text-align: center;
+}
+.focusEvent svg {
+	width: 1.24em;
+	height: 1.24em;
+}
+.dashboard svg {
+	color: var(--blue);
+}
+.idleAxis {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	color: var(--sub);
+	min-height: 80px;
+	flex-wrap: wrap;
+}
+.idleAxis strong {
+	color: var(--ink);
+}
+.ruler {
+	padding: 91px 38px 71px;
+}
+.axis {
+	position: relative;
+	border-bottom: 2px solid #a3b1c3;
+}
+.tick,
+.needle,
+.mark,
+.markerLabel,
+.tick time,
+.needle time {
+	position: absolute;
+}
+.tick {
+	bottom: 0;
+	height: 7px;
+	width: 1px;
+	background: #9ba9bc;
+}
+.tick.major {
+	height: 16px;
+	background: var(--sub);
+}
+.tick time {
+	top: 23px;
+	transform: translateX(-50%);
+	color: var(--sub);
+	font-size: 12px;
+}
+.mark {
+	left: 0;
+	width: 100%;
+	bottom: 0;
+	pointer-events: none;
+}
+.mark::before {
+	content: "";
+	position: absolute;
+	bottom: -6px;
+	left: calc(var(--position) - 5px);
+	width: 7px;
+	height: 7px;
+	background: white;
+	border: 2px solid var(--blue);
+	border-radius: 50%;
+	pointer-events: auto;
+}
+.markerLabel {
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	max-width: 18.5%;
+	padding: 4px 6px;
+	border: 1px solid var(--line);
+	border-radius: 7px;
+	background: var(--wash);
+	color: var(--blue);
+	font-size: 12px;
+	pointer-events: auto;
+}
+.markerLabel span {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.markerLabel time {
+	font-size: 12px;
+}
+.needle {
+	height: 35px;
+	bottom: -35px;
+	width: 2px;
+	background: coral;
+}
+.needle time {
+	top: 34px;
+	transform: translateX(-50%);
+	color: white;
+	background: #c54726;
+	font-size: 12px;
+	font-weight: bold;
+	border-radius: 6px;
+	padding: 3px 7px;
+}
+.lower {
+	grid-template-columns: minmax(0, 1.65fr) minmax(210px, 1fr);
+}
+.entries,
+.quick {
+	display: grid;
+	gap: 10px;
+}
+.jade .entry,
+.quick > div,
+.quick > .previewButton {
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	min-height: 56px;
+	padding: 10px 14px;
+	align-items: center;
+}
+.jade .entry {
+	display: grid;
+	gap: 10px;
+	grid-template-columns: auto auto minmax(0, 1fr) auto;
+	overflow-wrap: anywhere;
+}
+:where(.jade) .entry time {
+	grid-row: 1;
+	grid-column: 1;
+}
+.jade .entry:where(:not(:has(time))) {
+	grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.jade .entry:where(:first-child) {
+	background: var(--soft);
+	border-color: transparent;
+}
+.entry svg {
+	width: 24px;
+	height: 24px;
+}
+.entry strong,
+.entry time {
+	font-size: clamp(16px, 1.8vw, 24px);
+	letter-spacing: 0;
+}
+.entry strong {
+	color: var(--blue);
+}
+.upcoming .link {
+	margin-top: 12px;
+}
+.quick > div {
+	display: flex;
+	gap: 9px;
+}
+.quick > .previewButton {
+	background: transparent;
+	border-color: var(--blue);
+	color: var(--blue);
+}
+.quick > .previewButton:hover {
+	background: var(--soft);
+}
+.toggle {
+	padding: 3px;
+	width: 40px;
+	border-radius: 30px;
+	border: none;
+	background: #98a4b5;
+	display: flex;
+	justify-content: flex-start;
+	margin-left: auto;
+}
+.toggle[aria-checked="true"] {
+	background: var(--blue);
+	justify-content: flex-end;
+}
+.toggle span {
+	background: white;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+}
+.river .body:has(.dashboard) {
+	padding: 0 0 18px;
+}
+.river .hero {
+	background:
+		linear-gradient(to top, var(--wash), transparent 14%),
+		linear-gradient(90deg, #faf6f0dd 0%, #faf6f0bf 29%, transparent 54%),
+		url("/river.png") center / cover;
+	min-height: clamp(285px, 34vw, 435px);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 14px;
+	padding: 3% 5%;
+	font-family: var(--serif);
+}
+.river .clockFace {
+	align-items: flex-start;
+}
+.river .hero strong {
+	font-family: Georgia, serif;
+	font-weight: 500;
+	font-size: clamp(78px, 10vw, 130px);
+}
+.river .hero span {
+	letter-spacing: 0.09em;
+}
+.river .focusEvent {
+	gap: 12px;
+	padding: 8px 12px;
+	background: #faf6f0cf;
+	border-radius: 5px;
+}
+.river .focusEvent > div {
+	flex-direction: row;
+	flex: auto;
+	gap: 8px;
+}
+.river .focusEvent > :where(div) + div {
+	padding-left: 12px;
+	border-color: #99806a;
+}
+.river .focusEvent strong,
+.river .focusEvent b {
+	font-size: 22px;
+	font-weight: 700;
+	max-width: 184px;
+}
+.river .focusEvent span {
+	font:
+		14px "Microsoft YaHei UI",
+		sans-serif;
+}
+.river .lower {
+	display: block;
+}
+.river .lower .panel {
+	background: none;
+	border: 0;
+	box-shadow: none;
+	padding: 0 4%;
+	border-radius: 0;
+}
+:where(.river) .upcoming h2 {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	font: 600 24px var(--serif);
+	letter-spacing: 0.12em;
+	gap: 16px;
+	margin-bottom: 22px;
+}
+:where(.river) .upcoming h2::before,
+:where(.river) .upcoming h2::after {
+	content: "";
+	height: 1px;
+	width: 14%;
+	background: #b7966b;
+}
+.river .entries {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0;
+}
+.river .entry {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	padding: 0 8%;
+	gap: 6px 14px;
+	overflow-wrap: anywhere;
+}
+.river .entry + .entry {
+	border-left: 1px solid #d4c2ac;
+}
+.river .entry b {
+	font: 600 clamp(17px, 2vw, 26px) var(--serif);
+	align-self: end;
+}
+.river .entry time,
+.river .entry small {
+	align-self: start;
+	color: var(--sub);
+}
+.token,
+.token > .tile {
+	display: grid;
+	place-items: center;
+	clip-path: polygon(
+		17% 0,
+		83% 0,
+		100% 17%,
+		100% 83%,
+		83% 100%,
+		17% 100%,
+		0 83%,
+		0 17%
+	);
+}
+.token {
+	grid-row: span 2;
+	width: clamp(64px, 8vw, 106px);
+	aspect-ratio: 1;
+	background: #856846;
+	padding: 3px;
+}
+.token > .tile {
+	width: 100%;
+	height: 100%;
+	background-image: url("/items.png");
+	background-size: 300% 300%;
+}
+.token .eventIcon {
+	color: white;
+}
+:where(.river) .controls h2 {
+	display: none;
+}
+.river .quick {
+	display: flex;
+	justify-content: space-around;
+	border-top: 1px solid var(--line);
+	margin-top: 26px;
+	padding-top: 18px;
+}
+.river .quick > div,
+.river .quick > .previewButton {
+	border: 0;
+	min-height: 42px;
+	gap: 18px;
+}
+.river .quick > .previewButton {
+	background: var(--blue);
+	color: white;
+	border-radius: 4px;
+	padding-inline: 25px;
+}
+.river .quick > .previewButton svg {
+	color: white;
+}
+.history {
+	margin-top: 18px;
+	padding: 12px 18px;
+}
+.history h2 {
+	margin-top: 12px;
+}
+.settings,
+.welcome {
+	max-width: 960px;
+	padding: 26px;
+}
+.settings h1,
+.welcome h1 {
+	margin-bottom: 14px;
+}
+.settings h2,
+.welcome h2 {
+	margin-top: 22px;
+}
+.setting,
+.themes {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	border-bottom: 1px solid var(--line);
+	padding: 16px 0;
+	gap: 10px;
+}
+.setting:last-child {
+	border: 0;
+}
+.themes .choice {
+	flex: 1;
+	min-height: 64px;
+	background: var(--wash);
+	font-size: 16px;
+	color: var(--ink);
+}
+.themes .river {
+	background:
+		linear-gradient(90deg, #fff9efef 26%, #ffffff99),
+		url("/river.png") center / cover;
+}
+.themes .choice[aria-pressed="true"] {
+	border: 2px solid var(--blue);
+}
+.welcome {
+	max-width: 700px;
+	margin: 4vh auto;
+}
+.welcome p,
+.settings p {
+	margin: 10px 0;
+	color: var(--sub);
+}
+.sample {
+	background: url("/river.png") center / cover;
+	padding: 24px;
+	display: grid;
+	place-items: center;
+	border-radius: 12px;
+}
+.sample .hud {
+	width: 296px;
+}
+.app .rule {
+	grid-template-columns: 1.15fr 1.6fr 1fr 38px 38px 38px;
+	gap: 9px;
+}
+.rule input[type="checkbox"]:not([role]) {
+	width: 16px;
+	height: 16px;
+	cursor: pointer;
+}
+.app .feedback,
+.app .events li:first-child {
+	background: var(--soft);
+}
+.app .events li:first-child {
+	color: var(--ink);
+}
+@media (max-width: 1000px) {
+	.river header:has(nav) {
+		height: auto;
+		min-height: 60px;
+		flex-wrap: wrap;
+		padding-top: 10px;
+	}
+	.river nav {
+		order: 4;
+		height: 44px;
+		width: 100%;
+		justify-content: space-evenly;
+		margin: 0;
+	}
+	.app .body {
+		padding: 14px;
+	}
+	.panel {
+		padding: 14px;
+	}
+	.ruler {
+		padding: 88px 34px 68px;
+	}
+	.jade .entry {
+		padding: 8px;
+		gap: 6px;
+	}
+	.jade .clockFace,
+	.jade .focusEvent {
+		padding: 12px;
+	}
+	.app .rule {
+		grid-template-columns: 1fr 92px 38px 38px 38px;
+	}
+	.rule > span:nth-child(2) {
+		display: none;
+	}
+}
+@media (max-width: 850px) {
+	.jade .workspace:not(.guide) {
+		grid-template-columns: 58px minmax(0, 1fr);
+	}
+	.jade nav {
+		padding: 12px 6px;
+	}
+	:where(.jade) :where(nav) button.navItem {
+		font-size: 0;
+		gap: 0;
+		justify-content: center;
+	}
+	.jade .lower {
+		grid-template-columns: minmax(0, 1fr) 190px;
+	}
+	.quick > div {
+		padding: 8px;
+	}
+	.river .entry {
+		padding: 0 4%;
+	}
+	.river .quick > div {
+		gap: 8px;
+	}
+}
+.demoBar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 4px 16px;
+	background: var(--soft);
+	color: var(--ink);
+	border-radius: 8px;
+	font-size: 13px;
+}
+.river .demoBar {
+	margin-bottom: -18px;
+	border-radius: 0;
+}
