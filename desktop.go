@@ -19,20 +19,22 @@ import (
 )
 
 type View struct {
-	Preset            string
-	Blocked           string
-	Enabled           int
-	Version           string
-	Next, History     []reminder.Event
-	Demo              bool
-	Match             match.State
-	Setup             gsi.SetupStatus
-	Install           steam.Install
-	Listener, Message string
-	Recording         bool
-	Revision          int
+	Running, Launching bool
+	Preset             string
+	Blocked            string
+	Enabled            int
+	Version            string
+	Next, History      []reminder.Event
+	Demo               bool
+	Match              match.State
+	Setup              gsi.SetupStatus
+	Install            steam.Install
+	Listener, Message  string
+	Recording          bool
+	Revision           int
 }
 type Desktop struct {
+	launchUntil time.Time
 	engine      reminder.Engine
 	frames      []frame
 	cursor      int
@@ -79,6 +81,7 @@ func (d *Desktop) begin() {
 		d.v.Listener = "令牌文件不可用"
 		return
 	}
+	d.v.Running, _ = steam.Running()
 	d.listen(gsi.Address)
 	manual, _ := os.ReadFile(filepath.Join(d.dir, "location"))
 	d.discover(string(manual))
@@ -92,10 +95,17 @@ func (d *Desktop) begin() {
 	d.wg.Go(func() {
 		ticker := time.NewTicker(time.Second)
 		defer ticker.Stop()
+		process := time.NewTicker(4 * time.Second)
+		defer process.Stop()
 		for {
 			select {
 			case <-d.stop:
 				return
+			case <-process.C:
+				running, err := steam.Running()
+				d.mu.Lock()
+				d.updateLaunch(time.Now(), running, err)
+				d.mu.Unlock()
 			case <-ticker.C:
 				d.mu.Lock()
 				d.advance(time.Since(d.start), nil)
@@ -249,15 +259,22 @@ func (d *Desktop) Action(op, path string) error {
 			return e
 		}
 		if running {
+			d.v.Running = true
+			d.v.Launching = false
 			return errors.New("游戏已运行，修改配置后请退出游戏再启动")
 		}
 		if d.v.Install.Steam == "" {
 			return errors.New("未发现 Steam")
 		}
+		if d.v.Launching {
+			return errors.New("正在等待 Dota 2 启动")
+		}
 		cmd := exec.Command(d.v.Install.Steam, "-applaunch", "570", "-gamestateintegration")
 		if e = cmd.Start(); e != nil {
 			return e
 		}
+		d.v.Launching = true
+		d.launchUntil = time.Now().Add(45 * time.Second)
 		return cmd.Process.Release()
 	case "record":
 		if d.file != nil {
@@ -294,4 +311,17 @@ func (d *Desktop) close() {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.finish()
+}
+
+func (d *Desktop) updateLaunch(now time.Time, running bool, err error) {
+	before, pending := d.v.Running, d.v.Launching
+	if err == nil {
+		d.v.Running = running
+	}
+	if d.v.Running || !now.Before(d.launchUntil) {
+		d.v.Launching = false
+	}
+	if before != d.v.Running || pending != d.v.Launching {
+		d.publish()
+	}
 }

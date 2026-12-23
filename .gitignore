@@ -56,3 +56,4 @@ recordings/
 .pnpm-store/
 *.replay
 !testdata/match.replay
+/rsrc_windows_*.syso

@@ -4,13 +4,19 @@ import (
 	"embed"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
-	"github.com/wailsapp/wails/v3/pkg/icons"
+
 	"log/slog"
 	"os"
 	"path/filepath"
 )
 
-const version = "0.1.4-dev"
+const version = "0.1.5-dev"
+
+//go:generate go run ./tools/appicon
+//go:generate go run github.com/tc-hib/go-winres@v0.3.3 make --in tools/appicon/winres.json --arch amd64
+
+//go:embed frontend/public/timer.png
+var icon []byte
 
 //go:embed all:frontend/dist
 var assets embed.FS
@@ -30,6 +36,7 @@ func main() {
 	d := &Desktop{dir: dir}
 	d.v.Demo = len(os.Args) > 1 && os.Args[1] == "--demo"
 	app := application.New(application.Options{
+		Icon:           icon,
 		Services:       []application.Service{application.NewService(d)},
 		Name:           "Dota Timer",
 		Assets:         application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
@@ -39,7 +46,8 @@ func main() {
 	close(ready)
 	w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) { e.Cancel(); w.Hide() })
 	tray := app.SystemTray.New()
-	tray.SetIcon(icons.SystrayLight)
+	tray.SetIcon(icon)
+	tray.SetDarkModeIcon(icon)
 	menu := app.NewMenu()
 	menu.Add("打开 Dota Timer").OnClick(func(*application.Context) { show() })
 	menu.Add("退出").OnClick(func(*application.Context) { app.Quit() })

@@ -15,7 +15,6 @@ import {
 	SlidersHorizontal,
 	Square,
 	StepForward,
-	Timer,
 	Trash2,
 	Wrench,
 } from "lucide-react";
@@ -35,6 +34,8 @@ type Reminder = {
 	Lead: number;
 };
 type View = {
+	Running: boolean;
+	Launching: boolean;
 	Preset: string;
 	Blocked: string;
 	Enabled: number;
@@ -244,6 +245,7 @@ function App() {
 	}
 	if (!v) return <main>{error || "正在连接桌面服务…"}</main>;
 	const connected = v.Match.Connection === "已连接";
+	const running = !v.Demo && (connected || v.Running);
 	const record = (
 		<button
 			type="button"
@@ -268,7 +270,7 @@ function App() {
 		<main>
 			<header>
 				<div className="brand">
-					<Timer />
+					<img src="/timer.png" width="26" height="26" alt="" />
 					Dota Timer
 				</div>
 				<nav aria-label="主导航">
@@ -287,9 +289,9 @@ function App() {
 					))}
 				</nav>
 				<button
-					className="primary"
+					className={running ? "gameRunning" : "primary"}
 					type="button"
-					disabled={busy}
+					disabled={busy || running || v.Launching}
 					onClick={() => act(v.Demo ? "step" : "launch")}
 				>
 					{v.Demo ? (
@@ -297,6 +299,13 @@ function App() {
 							<StepForward />
 							下一帧
 						</>
+					) : running ? (
+						<>
+							<CircleCheck />
+							游戏运行中
+						</>
+					) : v.Launching ? (
+						"启动中…"
 					) : (
 						<>
 							<Play />
@@ -319,7 +328,6 @@ function App() {
 					<section>
 						<div className="heading">
 							<h1>连接诊断</h1>
-							{!v.Demo && record}
 						</div>
 						<h2>
 							<Cable />
@@ -408,7 +416,7 @@ function App() {
 					<i className={connected ? "online" : ""} />
 					{v.Demo ? "离线回放" : v.Match.Connection}
 				</button>
-				{v.Recording && record}
+				{!v.Demo && record}
 				<span className="spacer" />
 				<span>规则 {v.Version}</span>
 				<span>开发版 · 仅文字提醒</span>

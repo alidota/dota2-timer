@@ -165,45 +165,47 @@ export function Editor({
 						<span>提前量（秒）</span>
 						<span>启用</span>
 					</div>
-					{draft.Rules?.map((r) => (
-						<div key={r.ID} className="rule">
-							<span className="name">
-								<EventIcon id={r.ID} />
-								{r.Name}
-							</span>
-							<span className="muted">{schedule(r)}</span>
-							<input
-								disabled={busy}
-								aria-label={`${r.Name}提前秒数`}
-								value={
-									Object.hasOwn(inputs, r.ID)
-										? inputs[r.ID]
-										: r.Before.join(", ")
-								}
-								onChange={(e) => {
-									edit();
-									change({ ...inputs, [r.ID]: e.target.value });
-								}}
-							/>
-							<input
-								type="checkbox"
-								role="switch"
-								aria-checked={r.Enabled}
-								disabled={busy}
-								aria-label={`启用${r.Name}`}
-								checked={r.Enabled}
-								onChange={() => {
-									edit();
-									set({
-										...draft,
-										Rules: (draft.Rules ?? []).map((item) =>
-											item === r ? { ...r, Enabled: !r.Enabled } : item,
-										),
-									});
-								}}
-							/>
-						</div>
-					))}
+					{draft.Rules?.filter((r) => r.ID !== "bounty" || r.Enabled).map(
+						(r) => (
+							<div key={r.ID} className="rule">
+								<span className="name">
+									<EventIcon id={r.ID} />
+									{r.Name}
+								</span>
+								<span className="muted">{schedule(r)}</span>
+								<input
+									disabled={busy}
+									aria-label={`${r.Name}提前秒数`}
+									value={
+										Object.hasOwn(inputs, r.ID)
+											? inputs[r.ID]
+											: r.Before.join(", ")
+									}
+									onChange={(e) => {
+										edit();
+										change({ ...inputs, [r.ID]: e.target.value });
+									}}
+								/>
+								<input
+									type="checkbox"
+									role="switch"
+									aria-checked={r.Enabled}
+									disabled={busy}
+									aria-label={`启用${r.Name}`}
+									checked={r.Enabled}
+									onChange={() => {
+										edit();
+										set({
+											...draft,
+											Rules: (draft.Rules ?? []).map((item) =>
+												item === r ? { ...r, Enabled: !r.Enabled } : item,
+											),
+										});
+									}}
+								/>
+							</div>
+						),
+					)}
 				</div>
 			)}
 		</section>

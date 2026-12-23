@@ -10,11 +10,11 @@
 
 调度检查 (上次比赛秒, 当前比赛秒]。同一会话、规则 ID、目标秒、提前量仅触发一次。改规则保留已触发键，重新建立基线，修改 ID 或提前量视为新实例。过期上限含最后一秒，提前文案最晚到目标前一秒。暂停、断流、未知模式和结束都撤销预览，恢复不追补。记录为历史，不能用作待播放队列。去重仅限进程内。版本不匹配时保留原文件并使用内置配置，手动保存会替换旧文件。
 
-开发版本 7.42-dev.1 参考 [Valve 7.42](https://www.dota2.com/newsentry/689773669992367212)、[7.42a](https://www.dota2.com/newsentry/689774670193362169) 和 [按补丁整理的时间表](https://senseos.gg/guides/dota-2/objective-timers/)。标准地图普通模式待实局复核，无法确认后续小补丁及特殊模式。只提示时间窗口，不保证场上实际存在资源。
+开发版本 7.42-dev.2 参考 [Valve 7.42](https://www.dota2.com/newsentry/689773669992367212)、[7.42a](https://www.dota2.com/newsentry/689774670193362169) 和 [按补丁整理的时间表](https://senseos.gg/guides/dota-2/objective-timers/)。标准地图普通模式待实局复核，无法确认后续小补丁及特殊模式。只提示时间窗口，不保证场上实际存在资源。
 
 |事件|基线与例外|
 |---|---|
-|[水符](https://liquipedia.net/dota2/Water_Rune)、[强化符](https://liquipedia.net/dota2/Power_Rune)|02:00、04:00，强化符从 06:00 每两分钟。无法预判位置和种类|
+|[圣水符](https://liquipedia.net/dota2/Water_Rune)、[强化符](https://liquipedia.net/dota2/Power_Rune)|02:00、04:00，强化符从 06:00 每两分钟。无法预判位置和种类|
 |赏金符、智慧神龛|开局起每四分钟，神龛从第七分钟每七分钟。无法判断是否已领取|
 |[野怪](https://liquipedia.net/dota2/Creep_Stacking)、[莲花](https://liquipedia.net/dota2/Lotus_Pool)|第一分钟起每分钟，第三分钟起每三分钟。受封野、池容量影响，Turbo 不适用|
 |首次魔方|15:00。后续魔方与 Roshan 依赖实际击杀，本版不推算|

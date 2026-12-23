@@ -136,15 +136,21 @@ form,
 }
 .brand {
 	font-size: 18px;
-	font-weight: 650;
+	font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+	font-weight: 520;
 	gap: 8px;
-	letter-spacing: -0.55px;
+	letter-spacing: -0.35px;
 }
-.brand svg {
-	width: 23px;
-	height: 23px;
-	color: var(--blue);
-	stroke-width: 2.1;
+.gameRunning:disabled {
+	color: #12674d;
+	background: #eff9f4;
+	border-color: #c9e6d8;
+	opacity: 1;
+	justify-self: end;
+}
+footer button:where(:not(.link)) {
+	font-size: 12px;
+	padding: 3px 9px;
 }
 nav {
 	gap: 24px;

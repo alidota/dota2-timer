@@ -1,5 +1,5 @@
 {
-  "Version": "7.42-dev.1",
+  "Version": "7.42-dev.2",
   "Rules": [
     {
       "ID": "neutral",
@@ -25,7 +25,7 @@
     },
     {
       "ID": "rune.water",
-      "Name": "水符",
+      "Name": "圣水符",
       "Clip": "rune.water",
       "Type": "list",
       "Start": 120,
@@ -61,7 +61,7 @@
         "support"
       ],
       "Before": [
-        15,
+        30,
         0
       ],
       "Late": 2,
@@ -84,7 +84,7 @@
         "core"
       ],
       "Before": [
-        10
+        15
       ],
       "Late": 2,
       "Priority": 50,
@@ -123,9 +123,7 @@
       "Type": "recurring",
       "Start": 0,
       "Interval": 240,
-      "Roles": [
-        "support"
-      ],
+      "Roles": [],
       "Before": [
         0
       ],
@@ -135,7 +133,7 @@
         "audio",
         "overlay"
       ],
-      "Enabled": true
+      "Enabled": false
     },
     {
       "ID": "tormentor",

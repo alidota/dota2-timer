@@ -15,7 +15,7 @@ import (
 //go:embed defaults.json
 var defaults []byte
 
-const Version = "7.42-dev.1"
+const Version = "7.42-dev.2"
 
 type Config struct {
 	Version string
@@ -48,7 +48,7 @@ func Parse(raw string) (Config, error) {
 	var c Config
 	d := json.NewDecoder(strings.NewReader(raw))
 	d.DisallowUnknownFields()
-	if len(raw) > 256<<10 || !json.Valid([]byte(raw)) || d.Decode(&c) != nil || c.Version != Version || len(c.Rules) > 100 {
+	if len(raw) > 256<<10 || !json.Valid([]byte(raw)) || d.Decode(&c) != nil || (c.Version != Version && c.Version != "7.42-dev.1") || len(c.Rules) > 100 {
 		return Config{}, errors.New("请检查规则版本、字段和 JSON 格式")
 	}
 	ids := map[string]bool{}
@@ -86,7 +86,35 @@ func Parse(raw string) (Config, error) {
 			return Config{}, bad
 		}
 	}
+	if c.Version == "7.42-dev.1" {
+		upgrade(&c)
+	}
 	return c, nil
+}
+
+// Only replace the previous factory values. Preserve custom timings and IDs.
+func upgrade(c *Config) {
+	c.Version = Version
+	for i := range c.Rules {
+		r := &c.Rules[i]
+		switch r.ID {
+		case "bounty":
+			r.Enabled = false
+			r.Roles = []string{}
+		case "rune.water":
+			if r.Name == "水符" {
+				r.Name = "圣水符"
+			}
+		case "rune.power":
+			if slices.Equal(r.Before, []int{15, 0}) {
+				r.Before = []int{30, 0}
+			}
+		case "lotus":
+			if slices.Equal(r.Before, []int{10}) {
+				r.Before = []int{15}
+			}
+		}
+	}
 }
 func Preset(role string) Config {
 	c, e := Parse(string(defaults))
@@ -95,7 +123,7 @@ func Preset(role string) Config {
 	}
 	if role != "" {
 		for i, r := range c.Rules {
-			c.Rules[i].Enabled = role == "all" || slices.Contains(r.Roles, role)
+			c.Rules[i].Enabled = r.ID != "bounty" && (role == "all" || slices.Contains(r.Roles, role))
 		}
 	}
 	return c

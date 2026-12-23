@@ -24,7 +24,7 @@ func TestDemo(t *testing.T) {
 				t.Fatal("stale preview")
 			}
 		}
-		if d.cursor == len(d.frames)-2 && len(d.v.History) != 5 {
+		if d.cursor == len(d.frames)-2 && len(d.v.History) != 4 {
 			t.Fatal(d.v.History)
 		}
 	}
@@ -85,6 +85,12 @@ func TestListenerLifecycle(t *testing.T) {
 
 func TestSoloSessions(t *testing.T) {
 	d := Desktop{emit: func(View) {}, engine: reminder.Engine{Config: reminder.Preset("")}}
+	// Explicit opt-in keeps coverage for an event at the opening horn.
+	for i, r := range d.engine.Config.Rules {
+		if r.ID == "bounty" {
+			d.engine.Config.Rules[i].Enabled = true
+		}
+	}
 	p, err := gsi.Decode([]byte(`{"map":{"name":"dota","paused":false},"player":{"team_name":"dire","activity":"playing"}}`), "")
 	if err != nil {
 		t.Fatal(err)
@@ -150,5 +156,28 @@ func TestSavedPreset(t *testing.T) {
 	d.applyRules(c)
 	if d.Snapshot().Preset != "custom" {
 		t.Fatal("edited lead incorrectly labeled as preset")
+	}
+}
+
+func TestGameLaunchState(t *testing.T) {
+	now := time.Unix(0, 0)
+	d := Desktop{v: View{Launching: true}, launchUntil: now.Add(time.Second), emit: func(View) {}}
+	d.updateLaunch(now, false, nil)
+	if !d.v.Launching || d.v.Revision != 0 {
+		t.Fatal(d.v)
+	}
+	d.updateLaunch(now, true, nil)
+	d.updateLaunch(now, true, nil)
+	if d.v.Launching || !d.v.Running || d.v.Revision != 1 {
+		t.Fatal(d.v)
+	}
+	d.updateLaunch(now, false, nil)
+	if d.v.Running || d.v.Revision != 2 {
+		t.Fatal(d.v)
+	}
+	d.v.Launching = true
+	d.updateLaunch(now.Add(time.Minute), false, nil)
+	if d.v.Launching {
+		t.Fatal("startup timeout")
 	}
 }

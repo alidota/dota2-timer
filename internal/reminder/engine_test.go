@@ -2,6 +2,7 @@ package reminder
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 	"timer/internal/match"
 )
@@ -15,7 +16,7 @@ func TestSchedule(t *testing.T) {
 		at, count int
 		first     string
 	}{
-		{44, 0, ""}, {46, 1, "neutral.prepare"}, {46, 0, ""}, {44, 0, ""}, {45, 0, ""}, {60, 1, "neutral.execute"}, {104, 0, ""}, {105, 2, "rune.water.prepare"}, {120, 2, "rune.water.execute"}, {345, 2, "rune.power.prepare"}, {900, 2, "tormentor.execute"}, {901, 0, ""},
+		{44, 0, ""}, {46, 1, "neutral.prepare"}, {46, 0, ""}, {44, 0, ""}, {45, 0, ""}, {60, 1, "neutral.execute"}, {104, 0, ""}, {105, 2, "rune.water.prepare"}, {120, 2, "rune.water.execute"}, {165, 2, "lotus.prepare"}, {330, 1, "rune.power.prepare"}, {345, 2, "lotus.prepare"}, {450, 1, "rune.power.prepare"}, {900, 2, "tormentor.execute"}, {901, 0, ""},
 	} {
 		due, next := e.Step(active(c.at))
 		if len(due) != c.count || len(due) > 0 && due[0].Resource != c.first {
@@ -93,6 +94,49 @@ func TestValidation(t *testing.T) {
 		b, _ := json.Marshal(c)
 		if _, e := Parse(string(b)); e == nil {
 			t.Fatal("accepted invalid rule")
+		}
+	}
+}
+
+func TestUpgradeAndOptionalBounty(t *testing.T) {
+	for _, role := range []string{"", "all", "mid", "support", "core"} {
+		c := Preset(role)
+		for i, r := range c.Rules {
+			switch r.ID {
+			case "bounty":
+				if r.Enabled {
+					t.Fatal(role, "bounty enabled")
+				}
+				c.Rules[i].Enabled = true
+				c.Rules[i].Roles = []string{"support"}
+			case "rune.water":
+				c.Rules[i].Name = "水符"
+			case "lotus":
+				c.Rules[i].Before = []int{10}
+			case "rune.power":
+				c.Rules[i].Before = []int{15, 0}
+			}
+		}
+		c.Version = "7.42-dev.1"
+		data, _ := json.Marshal(c)
+		got, e := Parse(string(data))
+		if e != nil || !reflect.DeepEqual(got, Preset(role)) {
+			t.Fatal(role, e, got)
+		}
+	}
+	c := Preset("")
+	c.Version = "7.42-dev.1"
+	for i := range c.Rules {
+		c.Rules[i].Before = []int{25}
+	}
+	data, _ := json.Marshal(c)
+	got, e := Parse(string(data))
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, r := range got.Rules {
+		if !reflect.DeepEqual(r.Before, []int{25}) {
+			t.Fatal(r)
 		}
 	}
 }

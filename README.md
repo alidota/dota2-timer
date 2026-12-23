@@ -13,7 +13,7 @@ go vet ./...
 go run .
 ```
 
-修改前端后重新 build，再启动。Windows PowerShell 构建用 `go build -tags production -ldflags="-H windowsgui" -o bin/DotaTimer.exe .`。窗口关闭后从托盘菜单恢复或退出。应用数据位于 Windows 的 %APPDATA%/DotaTimer。
+修改前端后重新 build，再启动。Windows x64 首次构建前执行 `go generate .` 生成图标资源（仅构建时需要 go-winres v0.3.3）。修改图标后先重新生成再构建前端。Windows PowerShell 构建用 `go build -tags production -ldflags="-H windowsgui" -o bin/DotaTimer.exe .`。窗口关闭后从托盘菜单恢复或退出。应用数据位于 Windows 的 %APPDATA%/DotaTimer。
 
 源码沿用仓库 MIT。真人语音与品牌独立授权，不随公开代码提供或许可。第三方依赖遵循各自许可证。仅含合成提示音生成器，Official 构建尚未开放。项目与 Valve 无官方合作声明，不保证游戏政策或反作弊兼容性。
 
@@ -33,7 +33,7 @@ go run ./tools/replay -speed 10 testdata/match.replay
 pnpm --dir frontend test
 ```
 
-首条命令使用虚拟时间。默认样例从 −00:02 开始，00:44 跳到 00:46 时跨过 00:45，野怪预告只触发一次。暂停、重复和回退不重复触发。断流 6 秒后冻结，重连后 01:45 出现水符和野怪预告。第二局重新触发 00:45。共 6 条，开发界面切局时清空旧记录。
+首条命令使用虚拟时间。默认样例从 −00:02 开始，00:44 跳到 00:46 时跨过 00:45，野怪预告只触发一次。暂停、重复和回退不重复触发。断流 6 秒后冻结，重连后 01:45 出现圣水符和野怪预告。第二局重新触发 00:45。共 5 条，开发界面切局时清空旧记录。
 
 ### Windows 11 实局
 
@@ -43,7 +43,11 @@ pnpm --dir frontend test
 4. 先检查主菜单连接，再以玩家身份进入标准模式。核对赛前负时间、开局、时钟、暂停恢复、断线重连、结束和下一局。确认观战、录像和训练不误报。若模式未知或无提醒，记录当前阶段和客户端补丁号。不要把 Turbo 的时刻当成标准模式。
 5. 在「提醒规则」中切换开关、填写提前秒数或载入预设，点击「保存规则」。如需调整周期或新增规则，进入「高级编辑」。Before 为提前秒数数组，0 表示到点。Type 取 once、list 或 recurring，Start、Times、Interval、Until 均为比赛秒。Late 为允许迟到秒数，周期必须大于 Late。ID 与 Clip 使用稳定英文标识。可复制规则并更改 ID 新增规则。若需恢复默认，选默认并保存。
 6. 关闭窗口后验证托盘恢复、后台记录和再次启动恢复原实例。托盘退出后检查端口释放。重新打开并移除专属配置，确认重启应用后不会自行重装。若要卸载，先移除配置，退出后删除程序，按需清理应用数据和手动添加的启动选项。
-7. 可在「连接诊断」选择「录制脱敏数据」，完成后点停止。在 %APPDATA%/DotaTimer 查看时间戳命名的 .replay、timer.log 和 rules.json。回放不写令牌和 Steam ID，比赛 ID 映射为序号。分享前人工复核，勿提交个人录制、token、真实 cfg 或整个数据目录。
+7. 可在底栏选择「录制脱敏数据」，完成后点停止。在 %APPDATA%/DotaTimer 查看时间戳命名的 .replay、timer.log 和 rules.json。回放不写令牌和 Steam ID，比赛 ID 映射为序号。分享前人工复核，勿提交个人录制、token、真实 cfg 或整个数据目录。
 
 ## 代码入口
 main.go 管理 Wails 窗口与托盘，desktop.go、rules.go 连接服务与界面。internal 下按 steam、gsi、match、reminder、replay、voicepack 划分。frontend 为开发界面，tools/replay 为 CLI，testdata 仅含合成数据。见 [路线图](docs/roadmap.md)、[架构](docs/architecture.md)、[规则与决策](docs/decisions.md)。
+
+## 0.1.5 开发版
+启动按钮在发送请求后显示启动中，检测到游戏进程或 GSI 连接后显示游戏运行中。游戏退出后等数秒即可恢复。底栏可开始或停止脱敏录制。
+标准预设中圣水符提前 15 秒、强化符提前 30 秒并保留到点提醒，莲花提前 15 秒。赏金符在所有预设中关闭并隐藏，仍可在高级编辑中将 bounty 的 Enabled 改为 true。加载旧配置时在内存中更新旧默认值，保留其他自定义提前量，保存后写入新版配置。
