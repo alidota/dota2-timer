@@ -10,14 +10,16 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: v0.1.11-dev
-          persist-credentials: false
-      - uses: actions/setup-go@v5
+      - name: Fetch tagged source with the repository's SHA-256 object format
+        run: |
+          git init --object-format=sha256
+          git fetch --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" refs/tags/v0.1.11-dev
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 225f2d7a22e220acb8f25aed4605b66919c82f7e77a34004c65a52b010d2a7bb
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.11.1'
       - run: |
@@ -30,7 +32,7 @@ jobs:
           go test ./internal/...
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -tags production -ldflags="-H windowsgui" -o DotaTimer.exe .
           sha256sum DotaTimer.exe > SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: community
           path: |
@@ -42,11 +44,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout: docs/releases
-      - uses: actions/download-artifact@v4
+      - name: Read release notes from the triggering commit
+        run: curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/docs/releases/v0.1.11-dev.md" -o notes.md
+      - uses: actions/download-artifact@v7
         with:
           name: community
       - env:
@@ -55,4 +55,4 @@ jobs:
           sha256sum --check SHA256SUMS
           gh release create v0.1.11-dev DotaTimer.exe SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
             --title "Dota Timer v0.1.11-dev · Windows x64" \
-            --notes-file docs/releases/v0.1.11-dev.md
+            --notes-file notes.md
