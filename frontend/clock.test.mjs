@@ -52,3 +52,56 @@ test("timeline uses trigger seconds, groups collisions and handles pregame", () 
 	assert.equal(axis(-10).start, -60);
 	assert.ok(axis(5500).end > 5500);
 });
+
+import { beginDrag } from "./drag.ts";
+
+test("overlay only moves while held and releases on cancellation", async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] });
+	class Surface extends EventTarget {
+		captured = false;
+		setPointerCapture() {
+			this.captured = true;
+		}
+		hasPointerCapture() {
+			return this.captured;
+		}
+		releasePointerCapture() {
+			this.captured = false;
+		}
+	}
+	const surface = new Surface();
+	const host = new EventTarget();
+	let moves = 0;
+	const move = (buttons) =>
+		surface.dispatchEvent(
+			Object.assign(new Event("pointermove"), { buttons, pointerId: 7 }),
+		);
+	for (const end of [
+		"pointerup",
+		"pointercancel",
+		"lostpointercapture",
+		"blur",
+		"buttons",
+		"cleanup",
+		"idle",
+		"pagehide",
+	]) {
+		const stop = beginDrag(surface, host, 7, async () => {
+			moves++;
+		});
+		assert.ok(surface.captured);
+		const before = moves;
+		move(1);
+		await Promise.resolve();
+		assert.equal(moves, before + 1);
+		if (end === "idle") t.mock.timers.tick(2000);
+		else if (end === "blur" || end === "pagehide")
+			host.dispatchEvent(new Event(end));
+		else if (end === "buttons") move(0);
+		else if (end === "cleanup") stop();
+		else surface.dispatchEvent(Object.assign(new Event(end), { pointerId: 7 }));
+		assert.equal(surface.captured, false);
+		move(1);
+		assert.equal(moves, before + 1);
+	}
+});

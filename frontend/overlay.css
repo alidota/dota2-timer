@@ -49,10 +49,11 @@ html.overlay #root {
 	padding: 0;
 	min-height: 0;
 }
-/* Keep nested SVG paths and text out of Wails' drag hit testing. */
+
 .overlay .hud {
-	--wails-draggable: drag;
-	cursor: move;
+	--wails-draggable: no-drag;
+	touch-action: none;
+	cursor: grab;
 }
 .overlay .hudRow > *,
 .overlay .hudActions span > * {

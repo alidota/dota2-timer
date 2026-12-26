@@ -1,5 +1,7 @@
 import { Call } from "@wailsio/runtime";
 import { GripHorizontal, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { beginDrag } from "./drag";
 import { EventIcon } from "./EventIcon";
 import type { View } from "./main";
 import "./overlay.css";
@@ -11,30 +13,50 @@ export function Overlay({
 	view?: View;
 	act?: (op: string, value: string) => void;
 }) {
-	if (!view) return null;
-	const { Preview, Hidden, Current } = view.Overlay;
-	if (!Preview && (Hidden || view.Blocked || !Current?.length)) return null;
+	const endDrag = useRef<(() => void) | undefined>(undefined);
+	const visible =
+		!!view &&
+		(view.Overlay.Preview ||
+			(!view.Overlay.Hidden &&
+				!view.Blocked &&
+				!!view.Overlay.Current?.length));
+	useEffect(() => {
+		if (visible) return () => endDrag.current?.();
+	}, [visible]);
+	if (!view || !visible) return null;
+	const { Preview, Current } = view.Overlay;
 	const now = view.Match.Clock ?? 0;
 	const muted = view.Prefs.Muted;
 	const controls = [
-		{ op: "pause", title: "暂停播报", disabled: view.Paused, icon: <Pause /> },
-		{ op: "resume", title: "恢复播报", disabled: !view.Paused, icon: <Play /> },
+		view.Paused
+			? { op: "resume", title: "恢复播报", icon: <Play /> }
+			: { op: "pause", title: "暂停播报", icon: <Pause /> },
 		{
 			op: "mute",
 			title: muted ? "取消静音" : "静音",
-			disabled: false,
 			icon: muted ? <VolumeX /> : <Volume2 />,
 		},
 	];
 	return (
 		<aside
 			className="hud"
-			onPointerDownCapture={(event) => {
+			onPointerDown={(event) => {
 				if (
 					act &&
+					event.isPrimary &&
 					event.button === 0 &&
 					!(event.target as Element).closest("button")
 				) {
+					event.preventDefault();
+					endDrag.current?.();
+					const dx = Math.round(event.clientX);
+					const dy = Math.round(event.clientY);
+					endDrag.current = beginDrag(
+						event.currentTarget,
+						window,
+						event.pointerId,
+						() => Call.ByName("main.Desktop.DragOverlay", dx, dy),
+					);
 					void Call.ByName(
 						"main.Desktop.Action",
 						"overlay-drag-press",
@@ -79,7 +101,7 @@ export function Overlay({
 						key={c.op}
 						title={c.title}
 						aria-label={c.title}
-						disabled={!act || !view.HasVoice || c.disabled}
+						disabled={!act || !view.HasVoice}
 						onClick={() => act?.(c.op, "")}
 					>
 						{c.icon}

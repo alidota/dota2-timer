@@ -96,3 +96,17 @@ func TestOverlayFit(t *testing.T) {
 		}
 	}
 }
+
+func TestDragWithinWorkArea(t *testing.T) {
+	for _, tc := range []struct{ x, y, left, top, wantX, wantY int }{
+		{400, 350, 0, 0, 370, 330},
+		{-1700, 350, -1920, 0, -1730, 330},
+		{-1919, 2, -1920, 0, -1920, 0},
+		{1919, 1079, 0, 0, 1744, 1024},
+	} {
+		x, y := dragPosition(tc.x, tc.y, 30, 20, tc.left, tc.top, 1920, 1080, 176, 56)
+		if x != tc.wantX || y != tc.wantY {
+			t.Fatal(tc, x, y)
+		}
+	}
+}

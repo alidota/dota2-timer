@@ -23,6 +23,27 @@ func setupOverlay(app *application.App, d *Desktop) {
 			ExStyle: w32.WS_EX_NOACTIVATE | w32.WS_EX_NOREDIRECTIONBITMAP | w32.WS_EX_TOOLWINDOW | w32.WS_EX_TOPMOST,
 		},
 	})
+	// Sample once per HUD pointer move, never poll or capture global input.
+	d.dragOverlay = func(dx, dy, w, h int) {
+		application.InvokeSync(func() {
+			x, y, ok := w32.GetCursorPos()
+			if !ok {
+				return
+			}
+			point := application.Point{X: x, Y: y}
+			screen := application.ScreenNearestPhysicalPoint(point)
+			if screen == nil {
+				return
+			}
+			pos := application.PhysicalToDipPoint(point)
+			a := screen.WorkArea
+			left, top := dragPosition(pos.X, pos.Y, dx, dy, a.X, a.Y, a.Width, a.Height, w, h)
+			bounds := application.Rect{X: left, Y: top, Width: w, Height: h}
+			if window.Bounds() != bounds {
+				window.SetBounds(bounds)
+			}
+		})
+	}
 	emit := d.emit
 	visible := false
 	lastW, lastH := 0, 0

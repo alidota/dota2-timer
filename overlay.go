@@ -77,3 +77,27 @@ func overlayXY(x, y, w, h, corner, width, height int) (int, int) {
 	}
 	return x + left, y + top
 }
+
+// All arguments are logical pixels on the monitor under the pointer.
+func dragPosition(x, y, dx, dy, left, top, width, height, w, h int) (int, int) {
+	return max(left, min(x-dx, left+width-w)), max(top, min(y-dy, top+height-h))
+}
+
+func (d *Desktop) DragOverlay(dx, dy int) {
+	if d.dragOverlay == nil || dx < 0 || dy < 0 || dx > overlayWidth || dy > 104 {
+		return
+	}
+	d.mu.Lock()
+	v := d.v.Overlay
+	scale := d.v.Prefs.Size
+	d.mu.Unlock()
+	if !v.Preview && (v.Hidden || len(v.Current) == 0) {
+		return
+	}
+	rows := len(v.Current)
+	if v.Preview {
+		rows = 1
+	}
+	w, h := overlaySize(rows, scale)
+	d.dragOverlay(dx, dy, w, h)
+}

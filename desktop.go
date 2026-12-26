@@ -45,6 +45,7 @@ type Desktop struct {
 	audition     bool
 	moveOverlay  func()
 	resetOverlay func()
+	dragOverlay  func(int, int, int, int)
 	launchUntil  time.Time
 	engine       reminder.Engine
 	audio        voicepack.Player
