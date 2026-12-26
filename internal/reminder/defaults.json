@@ -1,5 +1,5 @@
 {
-  "Version": "7.42-dev.3",
+  "Version": "7.42-dev.4",
   "Rules": [
     {
       "ID": "neutral",
@@ -21,7 +21,8 @@
         "audio",
         "overlay"
       ],
-      "Enabled": true
+      "Until": 480,
+      "Enabled": false
     },
     {
       "ID": "rune.water",

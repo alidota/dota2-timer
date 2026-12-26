@@ -15,7 +15,7 @@ import (
 //go:embed defaults.json
 var defaults []byte
 
-const Version = "7.42-dev.3"
+const Version = "7.42-dev.4"
 
 type Config struct {
 	Version string
@@ -48,7 +48,7 @@ func Parse(raw string) (Config, error) {
 	var c Config
 	d := json.NewDecoder(strings.NewReader(raw))
 	d.DisallowUnknownFields()
-	if len(raw) > 256<<10 || !json.Valid([]byte(raw)) || d.Decode(&c) != nil || (c.Version != Version && c.Version != "7.42-dev.2" && c.Version != "7.42-dev.1") || len(c.Rules) > 100 {
+	if len(raw) > 256<<10 || !json.Valid([]byte(raw)) || d.Decode(&c) != nil || (c.Version != Version && c.Version != "7.42-dev.3" && c.Version != "7.42-dev.2" && c.Version != "7.42-dev.1") || len(c.Rules) > 100 {
 		return Config{}, errors.New("请检查规则版本、字段和 JSON 格式")
 	}
 	ids := map[string]bool{}
@@ -94,10 +94,21 @@ func Parse(raw string) (Config, error) {
 
 // Only replace the previous factory values. Preserve custom timings and IDs.
 func upgrade(c *Config) {
+	oldTiming := c.Version != "7.42-dev.3"
 	legacy := c.Version == "7.42-dev.1"
 	c.Version = Version
 	for i := range c.Rules {
 		r := &c.Rules[i]
+		if r.ID == "neutral" && r.Type == "recurring" && r.Start == 60 && r.Interval == 60 && r.Until == nil {
+			end := 480
+			r.Until = &end
+			if slices.Equal(r.Before, []int{15, 0}) {
+				r.Enabled = false
+			}
+		}
+		if !oldTiming {
+			continue
+		}
 		switch r.ID {
 		case "bounty":
 			if !legacy {
@@ -134,7 +145,7 @@ func Preset(role string) Config {
 	}
 	if role != "" {
 		for i, r := range c.Rules {
-			c.Rules[i].Enabled = r.ID != "bounty" && (role == "all" || slices.Contains(r.Roles, role))
+			c.Rules[i].Enabled = r.ID != "neutral" && r.ID != "bounty" && (role == "all" || slices.Contains(r.Roles, role))
 		}
 	}
 	return c

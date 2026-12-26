@@ -24,7 +24,7 @@ func TestDemo(t *testing.T) {
 				t.Fatal("stale preview")
 			}
 		}
-		if d.cursor == len(d.frames)-2 && len(d.v.History) != 3 {
+		if d.cursor == len(d.frames)-2 && len(d.v.History) != 1 {
 			t.Fatal(d.v.History)
 		}
 	}
@@ -50,11 +50,11 @@ func TestHTTPToView(t *testing.T) {
 	var v View
 	d := Desktop{emit: func(update View) { v = update }, engine: reminder.Engine{Config: reminder.Preset("")}}
 	srv := gsi.Server("test", func(p gsi.Packet) { d.advance(time.Second, &p) })
-	for _, n := range []string{"44", "46", "46"} {
+	for _, n := range []string{"99", "100", "100"} {
 		req := httptest.NewRequest("POST", "/", strings.NewReader(`{"auth":{"token":"test"},"map":{"matchid":"12","name":"dota","clock_time":`+n+`,"paused":false,"game_state":"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS"},"player":{"team_name":"radiant","activity":"playing"}}`))
 		srv.Handler.ServeHTTP(httptest.NewRecorder(), req)
 	}
-	if v.Revision != 2 || len(v.History) != 1 || v.History[0].Trigger != 45 {
+	if v.Revision != 2 || len(v.History) != 1 || v.History[0].Trigger != 100 {
 		t.Fatal(v)
 	}
 }
@@ -87,7 +87,7 @@ func TestSoloSessions(t *testing.T) {
 	d := Desktop{emit: func(View) {}, engine: reminder.Engine{Config: reminder.Preset("")}}
 	// Explicit opt-in keeps coverage for an event at the opening horn.
 	for i, r := range d.engine.Config.Rules {
-		if r.ID == "bounty" {
+		if r.ID == "bounty" || r.ID == "neutral" {
 			d.engine.Config.Rules[i].Enabled = true
 		}
 	}

@@ -11,12 +11,12 @@ func active(n int) match.State {
 	return match.State{Session: 1, Connection: match.Connected, Mode: "玩家", Phase: match.Active, Clock: &n}
 }
 func TestSchedule(t *testing.T) {
-	e := Engine{Config: Preset("")}
+	e := Engine{Config: withNeutral("")}
 	for _, c := range []struct {
 		at, count int
 		first     string
 	}{
-		{44, 0, ""}, {46, 1, "neutral.prepare"}, {46, 0, ""}, {44, 0, ""}, {45, 0, ""}, {60, 1, "neutral.execute"}, {99, 0, ""}, {100, 1, "rune.water.prepare"}, {105, 1, "neutral.prepare"}, {120, 1, "neutral.execute"}, {165, 2, "lotus.prepare"}, {330, 1, "rune.power.prepare"}, {345, 2, "lotus.prepare"}, {450, 1, "rune.power.prepare"}, {900, 2, "tormentor.execute"}, {901, 0, ""},
+		{44, 0, ""}, {46, 1, "neutral.prepare"}, {46, 0, ""}, {44, 0, ""}, {45, 0, ""}, {60, 1, "neutral.execute"}, {99, 0, ""}, {100, 1, "rune.water.prepare"}, {105, 1, "neutral.prepare"}, {120, 1, "neutral.execute"}, {165, 2, "lotus.prepare"}, {330, 1, "rune.power.prepare"}, {345, 2, "lotus.prepare"}, {450, 1, "rune.power.prepare"}, {900, 1, "tormentor.execute"}, {901, 0, ""},
 	} {
 		due, next := e.Step(active(c.at))
 		if len(due) != c.count || len(due) > 0 && due[0].Resource != c.first {
@@ -32,7 +32,7 @@ func TestSchedule(t *testing.T) {
 func TestBoundaries(t *testing.T) {
 	for _, change := range []func(*match.State){
 		func(s *match.State) { s.Phase = match.Paused }, func(s *match.State) { s.Phase = match.Unknown }, func(s *match.State) { s.Phase = match.End }, func(s *match.State) { s.Connection = match.Stale }, func(s *match.State) { s.Session = 0 }, func(s *match.State) { s.Mode = "观战" }, func(s *match.State) { s.Clock = nil }} {
-		e := Engine{Config: Preset("")}
+		e := Engine{Config: withNeutral("")}
 		e.Step(active(44))
 		s := active(45)
 		change(&s)
@@ -44,15 +44,15 @@ func TestBoundaries(t *testing.T) {
 	}
 }
 func TestEditAndSwitch(t *testing.T) {
-	e := Engine{Config: Preset("")}
+	e := Engine{Config: withNeutral("")}
 	e.Step(active(44))
 	e.Step(active(45))
-	e.Replace(Preset("core"))
+	e.Replace(withNeutral("core"))
 	e.Step(active(40))
 	if due, _ := e.Step(active(45)); len(due) != 0 {
 		t.Fatal(due)
 	}
-	c := Preset("core")
+	c := withNeutral("core")
 	c.Rules[0].Before = []int{10}
 	e.Replace(c)
 	for _, session := range []uint64{1, 2} {
@@ -67,7 +67,7 @@ func TestEditAndSwitch(t *testing.T) {
 	}
 }
 func TestExpiration(t *testing.T) {
-	c := Preset("")
+	c := withNeutral("")
 	c.Rules = c.Rules[:1]
 	r := &c.Rules[0]
 	r.Late = 5
@@ -154,6 +154,43 @@ func TestLotusCutoff(t *testing.T) {
 			}
 		}
 		if found != (at < 540) {
+			t.Fatal(at, due)
+		}
+	}
+}
+
+func withNeutral(role string) Config {
+	c := Preset(role)
+	c.Rules[0].Enabled = true
+	return c
+}
+
+func TestNeutralOptIn(t *testing.T) {
+	for _, role := range []string{"", "all", "core", "support", "mid"} {
+		c := Preset(role)
+		if c.Rules[0].ID != "neutral" || c.Rules[0].Enabled {
+			t.Fatal(role)
+		}
+		c.Version = "7.42-dev.3"
+		c.Rules[0].Until = nil
+		c.Rules[0].Enabled = true
+		raw, _ := json.Marshal(c)
+		got, err := Parse(string(raw))
+		if err != nil || !reflect.DeepEqual(got, Preset(role)) {
+			t.Fatal(role, err, got)
+		}
+	}
+	e := Engine{Config: withNeutral("core")}
+	for _, at := range []int{465, 480, 525, 540} {
+		e.Step(active(at - 1))
+		due, _ := e.Step(active(at))
+		found := false
+		for _, ev := range due {
+			if ev.ID == "neutral" {
+				found = true
+			}
+		}
+		if found != (at <= 480) {
 			t.Fatal(at, due)
 		}
 	}
