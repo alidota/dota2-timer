@@ -49,7 +49,7 @@ func TestOverlayPosition(t *testing.T) {
 	if x != -overlayWidth-24 || y != 44 {
 		t.Fatal(x, y)
 	}
-	x, y = overlayXY(0, 0, 120, 80, 2, overlayWidth, 104)
+	x, y = overlayXY(0, 0, 120, 80, 2, overlayWidth, 130)
 	if x != 0 || y != 0 {
 		t.Fatal(x, y)
 	}
@@ -83,7 +83,7 @@ func TestOverlayPreview(t *testing.T) {
 
 func TestOverlayFit(t *testing.T) {
 	for _, tc := range []struct{ rows, scale, w, h int }{
-		{0, 100, 176, 56}, {1, 100, 176, 56}, {2, 100, 176, 80}, {3, 100, 176, 104}, {1, 70, 124, 40}, {2, 85, 150, 68},
+		{0, 100, 220, 70}, {1, 100, 220, 70}, {2, 100, 220, 100}, {3, 100, 220, 130}, {1, 70, 154, 49}, {2, 85, 187, 85},
 	} {
 		w, h := overlaySize(tc.rows, tc.scale)
 		if w != tc.w || h != tc.h {
@@ -102,11 +102,30 @@ func TestDragWithinWorkArea(t *testing.T) {
 		{400, 350, 0, 0, 370, 330},
 		{-1700, 350, -1920, 0, -1730, 330},
 		{-1919, 2, -1920, 0, -1920, 0},
-		{1919, 1079, 0, 0, 1744, 1024},
+		{1919, 1079, 0, 0, 1700, 1010},
 	} {
-		x, y := dragPosition(tc.x, tc.y, 30, 20, tc.left, tc.top, 1920, 1080, 176, 56)
+		x, y := dragPosition(tc.x, tc.y, 30, 20, tc.left, tc.top, 1920, 1080, 220, 70)
 		if x != tc.wantX || y != tc.wantY {
 			t.Fatal(tc, x, y)
 		}
+	}
+}
+
+func TestExpandedOverlayDrag(t *testing.T) {
+	d := Desktop{}
+	d.v.Prefs.Size = 100
+	d.v.Overlay.Current = make([]reminder.Event, 3)
+	calls := 0
+	d.dragOverlay = func(dx, dy, w, h int) {
+		calls++
+		if w != 220 || h != 130 {
+			t.Fatal(w, h)
+		}
+	}
+	d.DragOverlay(219, 129)
+	d.DragOverlay(221, 129)
+	d.DragOverlay(219, 131)
+	if calls != 1 {
+		t.Fatal(calls)
 	}
 }

@@ -6,18 +6,18 @@ html.overlay #root {
 	user-select: none;
 }
 .hud {
-	width: 176px;
+	width: 220px;
 	color: #f4f8ff;
-	border-radius: 8px;
-	padding: 4px 8px;
+	border-radius: 10px;
+	padding: 5px 10px;
 }
 .hudRow,
 .hudActions {
 	display: flex;
 	align-items: center;
-	gap: 5px;
-	height: 24px;
-	font-size: 12px;
+	gap: 6px;
+	height: 30px;
+	font-size: 15px;
 }
 .hudRow b {
 	flex: 1;
@@ -30,8 +30,8 @@ html.overlay #root {
 	color: #ffd482;
 }
 .hud svg {
-	width: 14px;
-	height: 14px;
+	width: 18px;
+	height: 18px;
 }
 .hudActions span {
 	display: flex;
@@ -44,8 +44,8 @@ html.overlay #root {
 	color: inherit;
 	display: grid;
 	place-items: center;
-	width: 28px;
-	height: 22px;
+	width: 35px;
+	height: 28px;
 	padding: 0;
 	min-height: 0;
 }

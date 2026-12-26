@@ -6,11 +6,11 @@ import (
 	"timer/internal/reminder"
 )
 
-const overlayWidth, overlayHeight = 176, 56
+const overlayWidth, overlayHeight = 220, 70
 
-// Match .hud padding, controls and 24px reminder rows. Round up fractional DIPs.
+// Match .hud padding, controls and 30px reminder rows. Round up fractional DIPs.
 func overlaySize(rows, scale int) (int, int) {
-	h := overlayHeight + 24*(max(1, min(rows, 3))-1)
+	h := overlayHeight + 30*(max(1, min(rows, 3))-1)
 	return (overlayWidth*scale + 99) / 100, (h*scale + 99) / 100
 }
 
@@ -84,7 +84,7 @@ func dragPosition(x, y, dx, dy, left, top, width, height, w, h int) (int, int) {
 }
 
 func (d *Desktop) DragOverlay(dx, dy int) {
-	if d.dragOverlay == nil || dx < 0 || dy < 0 || dx > overlayWidth || dy > 104 {
+	if d.dragOverlay == nil || dx < 0 || dy < 0 {
 		return
 	}
 	d.mu.Lock()
@@ -99,5 +99,7 @@ func (d *Desktop) DragOverlay(dx, dy int) {
 		rows = 1
 	}
 	w, h := overlaySize(rows, scale)
-	d.dragOverlay(dx, dy, w, h)
+	if dx < w && dy < h {
+		d.dragOverlay(dx, dy, w, h)
+	}
 }
