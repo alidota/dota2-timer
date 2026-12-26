@@ -6,9 +6,15 @@ import (
 	"timer/internal/reminder"
 )
 
-// Preview reserves whole seconds for the local audition clips, including tail silence.
+const Combined = "wisdom.with-rune"
+
+// Preview includes tail silence in the reserved playback time.
 func Preview(e reminder.Event) time.Duration {
 	switch {
+	case e.Resource == "wisdom.prepare" && e.Lead > 0:
+		return 6 * time.Second
+	case (e.Resource == "rune.water.prepare" || e.Resource == "rune.power.prepare") && e.Lead > 0:
+		return 120 * time.Millisecond
 	case e.Resource == "lotus.prepare" && e.Lead == 15:
 		return 3 * time.Second
 	case (e.Resource == "wisdom.execute" || e.Resource == "tormentor.execute" || e.Resource == "pull.execute") && e.Lead == 0:
@@ -18,9 +24,9 @@ func Preview(e reminder.Event) time.Duration {
 }
 
 type Queue struct {
-	pending                     []reminder.Event
-	busyUntil                   time.Duration
-	Expired, Cancelled, Skipped int
+	pending                                    []reminder.Event
+	busyUntil                                  time.Duration
+	Expired, Cancelled, Skipped, CombinedCount int
 }
 
 func (q *Queue) Reset() {
@@ -54,5 +60,17 @@ func (q *Queue) Step(now time.Duration, clock int, due []reminder.Event, duratio
 	e := q.pending[best]
 	q.pending = slices.Delete(q.pending, best, best+1)
 	q.busyUntil = now + duration(e)
+	// A six-second voice would otherwise outlive the simultaneous rune cue.
+	if e.Resource == "wisdom.prepare" {
+		for i, r := range q.pending {
+			if r.Resource == "rune.power.prepare" && r.Trigger == e.Trigger {
+				q.pending = slices.Delete(q.pending, i, i+1)
+				q.CombinedCount++
+				e.Resource = Combined
+				q.busyUntil += 120 * time.Millisecond
+				break
+			}
+		}
+	}
 	return &e
 }

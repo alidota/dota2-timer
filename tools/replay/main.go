@@ -32,7 +32,7 @@ func main() {
 	total, played := 0, 0
 	report := func() {
 		if session != 0 {
-			fmt.Printf("session=%d events=%d played=%d skipped=%d expired=%d cancelled=%d pending=%d\n", session, total, played, player.Skipped, player.Expired, player.Cancelled, total-played-player.Skipped-player.Expired-player.Cancelled)
+			fmt.Printf("session=%d events=%d played=%d combined=%d skipped=%d expired=%d cancelled=%d pending=%d\n", session, total, played, player.CombinedCount, player.Skipped, player.Expired, player.Cancelled, total-played-player.CombinedCount-player.Skipped-player.Expired-player.Cancelled)
 		}
 	}
 	engine := reminder.Engine{Config: reminder.Preset("")}

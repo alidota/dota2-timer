@@ -16,7 +16,7 @@ func TestSchedule(t *testing.T) {
 		at, count int
 		first     string
 	}{
-		{44, 0, ""}, {46, 1, "neutral.prepare"}, {46, 0, ""}, {44, 0, ""}, {45, 0, ""}, {60, 1, "neutral.execute"}, {104, 0, ""}, {105, 2, "rune.water.prepare"}, {120, 2, "rune.water.execute"}, {165, 2, "lotus.prepare"}, {330, 1, "rune.power.prepare"}, {345, 2, "lotus.prepare"}, {450, 1, "rune.power.prepare"}, {900, 2, "tormentor.execute"}, {901, 0, ""},
+		{44, 0, ""}, {46, 1, "neutral.prepare"}, {46, 0, ""}, {44, 0, ""}, {45, 0, ""}, {60, 1, "neutral.execute"}, {99, 0, ""}, {100, 1, "rune.water.prepare"}, {105, 1, "neutral.prepare"}, {120, 1, "neutral.execute"}, {165, 2, "lotus.prepare"}, {330, 1, "rune.power.prepare"}, {345, 2, "lotus.prepare"}, {450, 1, "rune.power.prepare"}, {900, 2, "tormentor.execute"}, {901, 0, ""},
 	} {
 		due, next := e.Step(active(c.at))
 		if len(due) != c.count || len(due) > 0 && due[0].Resource != c.first {
@@ -113,6 +113,7 @@ func TestUpgradeAndOptionalBounty(t *testing.T) {
 				c.Rules[i].Name = "水符"
 			case "lotus":
 				c.Rules[i].Before = []int{10}
+				c.Rules[i].Until = nil
 			case "rune.power":
 				c.Rules[i].Before = []int{15, 0}
 			}
@@ -141,17 +142,19 @@ func TestUpgradeAndOptionalBounty(t *testing.T) {
 	}
 }
 
-func TestIndependentOverlayPreview(t *testing.T) {
-	e := Engine{Config: Config{Rules: []Rule{
-		{ID: "sound", Type: "recurring", Interval: 1, Enabled: true, Before: []int{0}, Channels: []string{"audio"}},
-		{ID: "text", Type: "once", Start: 30, Enabled: true, Before: []int{0}, Channels: []string{"overlay"}},
-	}}}
-	_, next := e.Step(active(0))
-	if len(next) != 5 || len(e.OverlayNext) != 1 || e.OverlayNext[0].ID != "text" {
-		t.Fatal(next, e.OverlayNext)
-	}
-	e.Break()
-	if len(e.OverlayNext) > 0 {
-		t.Fatal("stale preview")
+func TestLotusCutoff(t *testing.T) {
+	e := Engine{Config: Preset("")}
+	for _, at := range []int{165, 345, 525, 705} {
+		e.Step(active(at - 1))
+		due, _ := e.Step(active(at))
+		found := false
+		for _, ev := range due {
+			if ev.ID == "lotus" {
+				found = true
+			}
+		}
+		if found != (at < 540) {
+			t.Fatal(at, due)
+		}
 	}
 }

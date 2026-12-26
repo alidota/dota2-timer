@@ -107,6 +107,8 @@ func (d *Desktop) auditionClip(id string) error {
 	lead := 0
 	if id == "lotus.prepare" {
 		lead = 15
+	} else if id == "rune.water.prepare" {
+		lead = 20
 	}
 	if voicepack.Preview(reminder.Event{Resource: id, Key: reminder.Key{Lead: lead}}) == 0 {
 		return errors.New("无此试听资源")

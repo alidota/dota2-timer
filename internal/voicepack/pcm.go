@@ -26,7 +26,12 @@ func Beep() []byte {
 }
 
 // Adjust scales a copy of signed mono PCM, leaving other applications untouched.
-func Adjust(b []byte, level int) []byte {
+func Adjust(b []byte, level int) []byte { return adjust(b, level, false) }
+
+// WithCue prefixes the validated voice samples with a short rune cue.
+func WithCue(b []byte, level int) []byte { return adjust(b, level, true) }
+
+func adjust(b []byte, level int, cue bool) []byte {
 	if len(b) < 44 || string(b[:4]) != "RIFF" || string(b[8:12]) != "WAVE" || level < 0 || level > 100 {
 		return nil
 	}
@@ -53,6 +58,14 @@ func Adjust(b []byte, level int) []byte {
 				return nil
 			}
 			out := append([]byte(nil), b...)
+			if cue {
+				out = append(Beep(), part...)
+				le.PutUint32(out[4:], uint32(len(out)-8))
+				le.PutUint32(out[40:], uint32(len(out)-44))
+				pos = 44
+				part = out[pos:]
+				size = len(part)
+			}
 			for j := 0; j < size; j += 2 {
 				sample := int(int16(le.Uint16(part[j:])))
 				le.PutUint16(out[pos+j:], uint16(sample*level/100))

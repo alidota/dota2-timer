@@ -15,7 +15,7 @@ import (
 //go:embed defaults.json
 var defaults []byte
 
-const Version = "7.42-dev.2"
+const Version = "7.42-dev.3"
 
 type Config struct {
 	Version string
@@ -48,7 +48,7 @@ func Parse(raw string) (Config, error) {
 	var c Config
 	d := json.NewDecoder(strings.NewReader(raw))
 	d.DisallowUnknownFields()
-	if len(raw) > 256<<10 || !json.Valid([]byte(raw)) || d.Decode(&c) != nil || (c.Version != Version && c.Version != "7.42-dev.1") || len(c.Rules) > 100 {
+	if len(raw) > 256<<10 || !json.Valid([]byte(raw)) || d.Decode(&c) != nil || (c.Version != Version && c.Version != "7.42-dev.2" && c.Version != "7.42-dev.1") || len(c.Rules) > 100 {
 		return Config{}, errors.New("请检查规则版本、字段和 JSON 格式")
 	}
 	ids := map[string]bool{}
@@ -86,7 +86,7 @@ func Parse(raw string) (Config, error) {
 			return Config{}, bad
 		}
 	}
-	if c.Version == "7.42-dev.1" {
+	if c.Version != Version {
 		upgrade(&c)
 	}
 	return c, nil
@@ -94,24 +94,35 @@ func Parse(raw string) (Config, error) {
 
 // Only replace the previous factory values. Preserve custom timings and IDs.
 func upgrade(c *Config) {
+	legacy := c.Version == "7.42-dev.1"
 	c.Version = Version
 	for i := range c.Rules {
 		r := &c.Rules[i]
 		switch r.ID {
 		case "bounty":
+			if !legacy {
+				continue
+			}
 			r.Enabled = false
 			r.Roles = []string{}
 		case "rune.water":
-			if r.Name == "水符" {
+			if slices.Equal(r.Before, []int{15, 0}) {
+				r.Before = []int{20}
+			}
+			if legacy && r.Name == "水符" {
 				r.Name = "圣水符"
 			}
-		case "rune.power":
-			if slices.Equal(r.Before, []int{15, 0}) {
-				r.Before = []int{30, 0}
+		case "rune.power", "wisdom":
+			if slices.Equal(r.Before, []int{30, 0}) || (legacy && r.ID == "rune.power" && slices.Equal(r.Before, []int{15, 0})) {
+				r.Before = []int{30}
 			}
 		case "lotus":
-			if slices.Equal(r.Before, []int{10}) {
+			if legacy && slices.Equal(r.Before, []int{10}) {
 				r.Before = []int{15}
+			}
+			if r.Type == "recurring" && r.Start == 180 && r.Interval == 180 && r.Until == nil && slices.Equal(r.Before, []int{15}) {
+				end := 540
+				r.Until = &end
 			}
 		}
 	}
@@ -144,15 +155,15 @@ type Event struct {
 func (e Event) Valid(at int) bool { return at >= e.Trigger && at <= e.Expires }
 
 type Engine struct {
-	Config      Config
-	OverlayNext []Event
-	session     uint64
-	seen        map[Key]bool
-	last        int
-	ready       bool
+	Config Config
+
+	session uint64
+	seen    map[Key]bool
+	last    int
+	ready   bool
 }
 
-func (e *Engine) Break()           { e.ready = false; e.OverlayNext = nil }
+func (e *Engine) Break()           { e.ready = false }
 func (e *Engine) Replace(c Config) { e.Config = c; e.Break() }
 
 // Step returns new events and a bounded preview in the same game-time domain.
@@ -230,15 +241,5 @@ func (e *Engine) Step(s match.State) (due, next []Event) {
 		}
 		return a.Trigger - b.Trigger
 	})
-	// Audio-only rules must not crowd the overlay out of the desktop preview.
-	e.OverlayNext = nil
-	for _, event := range next {
-		if slices.Contains(event.Channels, "overlay") {
-			e.OverlayNext = append(e.OverlayNext, event)
-			if len(e.OverlayNext) == 3 {
-				break
-			}
-		}
-	}
 	return due, next[:min(len(next), 5)]
 }

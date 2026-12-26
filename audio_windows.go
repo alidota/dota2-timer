@@ -24,9 +24,13 @@ func (d *Desktop) enableAudio(dir string) {
 		if resource == "" {
 			return true
 		}
+		combined := resource == voicepack.Combined
+		if combined || resource == "wisdom.prepare" {
+			resource = "wisdom.execute"
+		}
 		var raw []byte
 		switch {
-		case d.v.Prefs.Tone:
+		case d.v.Prefs.Tone || resource == "rune.water.prepare" || resource == "rune.power.prepare":
 			raw = voicepack.Beep()
 		case len(bundledVoice) > 0:
 			raw = []byte(bundledVoice[resource])
@@ -37,7 +41,11 @@ func (d *Desktop) enableAudio(dir string) {
 			}
 			raw, _ = os.ReadFile(path)
 		}
-		clip := voicepack.Adjust(raw, d.v.Prefs.Volume)
+		adjust := voicepack.Adjust
+		if combined && !d.v.Prefs.Tone {
+			adjust = voicepack.WithCue
+		}
+		clip := adjust(raw, d.v.Prefs.Volume)
 		if len(clip) == 0 {
 			return false
 		}

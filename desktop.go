@@ -22,7 +22,7 @@ import (
 type View struct {
 	Autostart, StartupAvailable bool
 	Prefs                       Preferences
-	HasVoice                    bool
+	HasVoice, Paused            bool
 	Build                       string
 	Overlay                     Overlay
 	Running, Launching          bool
@@ -40,6 +40,7 @@ type View struct {
 	Revision                    int
 }
 type Desktop struct {
+	openFolder  func() error
 	setStartup  func(bool) error
 	audition    bool
 	moveOverlay func()
@@ -182,10 +183,12 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 		if d.audition && !canPreview(*s) {
 			d.stopAudio()
 		}
-		if !d.v.Prefs.Muted {
-			d.audio.Update(now, *s, due)
+		if !d.v.Prefs.Muted && !d.v.Paused {
+			if played := d.audio.Update(now, *s, due); played != nil {
+				slog.Info("audio started", "resource", played.Resource, "delay", *s.Clock-played.Trigger)
+			}
 		}
-		d.v.Overlay.update(*s, due, d.engine.OverlayNext)
+		d.v.Overlay.update(*s, due)
 		d.v.Overlay.Hidden = d.v.Prefs.Hidden && !d.v.Overlay.Preview
 		d.v.Next = next
 		if before.Session != s.Session {
@@ -194,7 +197,7 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 		if len(due) > 0 {
 			history := append(due, d.v.History...)
 			d.v.History = history[:min(len(history), 30)]
-			slog.Info("reminders", "count", len(due))
+			slog.Info("reminders", "count", len(due), "overlayRows", len(d.v.Overlay.Current), "hidden", d.v.Overlay.Hidden, "paused", d.v.Paused, "muted", d.v.Prefs.Muted)
 		}
 		d.publish()
 	}
@@ -234,6 +237,9 @@ func (d *Desktop) finish() {
 	}
 }
 func (d *Desktop) Action(op, path string) error {
+	if op == "folder" && d.openFolder != nil {
+		return d.openFolder()
+	}
 	if op == "overlay-move" && d.moveOverlay != nil {
 		d.moveOverlay()
 		return nil
@@ -248,6 +254,13 @@ func (d *Desktop) Action(op, path string) error {
 	switch op {
 	case "theme", "mute", "tone", "welcome", "volume", "opacity", "size", "quit-on-close":
 		return d.preference(op, path)
+	case "pause", "resume":
+		d.v.Paused = op == "pause"
+		if d.v.Paused {
+			d.stopAudio()
+		}
+		d.publish()
+		return nil
 	case "autostart":
 		if !d.v.StartupAvailable || d.setStartup == nil {
 			return errors.New("登录启动不可用")

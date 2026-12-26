@@ -1,5 +1,5 @@
 {
-  "Version": "7.42-dev.2",
+  "Version": "7.42-dev.3",
   "Rules": [
     {
       "ID": "neutral",
@@ -34,8 +34,7 @@
         "mid"
       ],
       "Before": [
-        15,
-        0
+        20
       ],
       "Late": 2,
       "Priority": 50,
@@ -61,8 +60,7 @@
         "support"
       ],
       "Before": [
-        30,
-        0
+        30
       ],
       "Late": 2,
       "Priority": 85,
@@ -92,7 +90,8 @@
         "audio",
         "overlay"
       ],
-      "Enabled": true
+      "Enabled": true,
+      "Until": 540
     },
     {
       "ID": "wisdom",
@@ -105,8 +104,7 @@
         "support"
       ],
       "Before": [
-        30,
-        0
+        30
       ],
       "Late": 2,
       "Priority": 90,

@@ -6,20 +6,20 @@ import (
 	"timer/internal/reminder"
 )
 
-const overlayWidth, overlayHeight = 296, 164
+const overlayWidth, overlayHeight = 176, 104
 
 type Overlay struct {
 	Available, Hidden, ShortcutError, Preview bool
-	Current, Next                             []reminder.Event
+	Current                                   []reminder.Event
 	last                                      int
 }
 
 func (o *Overlay) clear() {
 	o.Current = nil
-	o.Next = nil
+
 }
 
-func (o *Overlay) update(s match.State, due, next []reminder.Event) {
+func (o *Overlay) update(s match.State, due []reminder.Event) {
 	if !canPreview(s) {
 		o.Preview = false
 	}
@@ -39,12 +39,13 @@ func (o *Overlay) update(s match.State, due, next []reminder.Event) {
 	}
 	for _, e := range due {
 		if slices.Contains(e.Channels, "overlay") && e.Valid(now) {
+			e.Expires = now + 4
 			current = append(current, e)
 		}
 	}
 	slices.SortStableFunc(current, func(a, b reminder.Event) int { return b.Priority - a.Priority })
 	o.Current = current[:min(3, len(current))]
-	o.Next = next
+
 	o.last = now
 }
 

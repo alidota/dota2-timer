@@ -15,31 +15,31 @@ func TestOverlayLifecycle(t *testing.T) {
 	high := e
 	high.Priority = 90
 	var o Overlay
-	o.update(s, []reminder.Event{audio, e, high}, nil)
+	o.update(s, []reminder.Event{audio, e, high})
 	if len(o.Current) != 2 || o.Current[0].Priority != 90 {
 		t.Fatal(o)
 	}
-	now = 12
-	o.update(s, nil, nil)
+	now = 14
+	o.update(s, nil)
 	if len(o.Current) != 2 {
 		t.Fatal("early expiry")
 	}
 	now++
-	o.update(s, nil, nil)
+	o.update(s, nil)
 	if len(o.Current) != 0 {
 		t.Fatal("late expiry")
 	}
 	now = 10
-	o.update(s, []reminder.Event{e}, nil)
+	o.update(s, []reminder.Event{e})
 	s.Phase = match.Paused
-	o.update(s, nil, []reminder.Event{e})
-	if len(o.Current)+len(o.Next) != 0 {
+	o.update(s, nil)
+	if len(o.Current) != 0 {
 		t.Fatal("pause")
 	}
 	s.Phase = match.Active
-	o.update(s, []reminder.Event{e}, nil)
+	o.update(s, []reminder.Event{e})
 	s.Session++
-	o.update(s, nil, nil)
+	o.update(s, nil)
 	if len(o.Current) != 0 {
 		t.Fatal("session leak")
 	}
@@ -66,7 +66,7 @@ func TestOverlayPreview(t *testing.T) {
 	}
 	d.v.Match.Connection = match.Connected
 	d.v.Match.Phase = match.Paused
-	d.v.Overlay.update(d.v.Match, nil, nil)
+	d.v.Overlay.update(d.v.Match, nil)
 	if d.v.Overlay.Preview {
 		t.Fatal("preview survived game transition")
 	}

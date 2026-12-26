@@ -12,14 +12,30 @@ func setupOverlay(app *application.App, d *Desktop) {
 	d.v.Overlay.Available = true
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name: "overlay", Title: "Dota Timer · 浮窗", URL: "/?overlay=1", Width: overlayWidth, Height: overlayHeight,
-		Frameless: true, DisableResize: true, AlwaysOnTop: true, IgnoreMouseEvents: true,
+		Frameless: true, DisableResize: true, AlwaysOnTop: true, Hidden: true,
 		BackgroundType: application.BackgroundTypeTransparent,
 		Windows: application.WindowsWindow{
 			HiddenOnTaskbar: true,
-			// ExStyle replaces the defaults, so preserve layered click-through and topmost.
-			ExStyle: w32.WS_EX_NOACTIVATE | w32.WS_EX_TRANSPARENT | w32.WS_EX_LAYERED | w32.WS_EX_TOOLWINDOW | w32.WS_EX_TOPMOST,
+			// Use DirectComposition for transparent WebView backgrounds.
+			ExStyle: w32.WS_EX_NOACTIVATE | w32.WS_EX_NOREDIRECTIONBITMAP | w32.WS_EX_TOOLWINDOW | w32.WS_EX_TOPMOST,
 		},
 	})
+	emit := d.emit
+	visible := false
+	d.emit = func(v View) {
+		emit(v)
+		show := v.Overlay.Preview || (!v.Overlay.Hidden && len(v.Overlay.Current) > 0 && v.Blocked == "")
+		if show != visible {
+			visible = show
+			application.InvokeAsync(func() {
+				if show {
+					window.Show()
+				} else {
+					window.Hide()
+				}
+			})
+		}
+	}
 	var mu sync.Mutex
 
 	place := func(advance bool) {

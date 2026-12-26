@@ -1,71 +1,78 @@
-import { clock } from "./clock";
+import { GripHorizontal, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { EventIcon } from "./EventIcon";
 import type { View } from "./main";
 import "./overlay.css";
 
-export function Overlay({ view }: { view?: View }) {
+export function Overlay({
+	view,
+	act,
+}: {
+	view?: View;
+	act?: (op: string, value: string) => void;
+}) {
 	if (!view) return null;
-	const style = {
-		backgroundColor: `rgba(13,22,34,${view.Prefs.Opacity / 100})`,
-		transform: `scale(${view.Prefs.Size / 100})`,
-		transformOrigin: ["top right", "bottom right", "bottom left", "top left"][
-			view.Prefs.Position % 4
-		],
-	};
-	if (view.Overlay.Preview)
-		return (
-			<aside className="hud" style={style}>
-				<div className="hudTitle">
-					<span>浮窗预览 · 模拟数据</span>
-					<span>距离提醒</span>
-				</div>
+	const { Preview, Hidden, Current } = view.Overlay;
+	if (!Preview && (Hidden || view.Blocked || !Current?.length)) return null;
+	const now = view.Match.Clock ?? 0;
+	const muted = view.Prefs.Muted;
+	const controls = [
+		{ op: "pause", title: "暂停播报", disabled: view.Paused, icon: <Pause /> },
+		{ op: "resume", title: "恢复播报", disabled: !view.Paused, icon: <Play /> },
+		{
+			op: "mute",
+			title: muted ? "取消静音" : "静音",
+			disabled: false,
+			icon: muted ? <VolumeX /> : <Volume2 />,
+		},
+	];
+	return (
+		<aside
+			className="hud"
+			style={{
+				backgroundColor: `rgba(13,22,34,${view.Prefs.Opacity / 100})`,
+				transform: `scale(${view.Prefs.Size / 100})`,
+				transformOrigin: [
+					"top right",
+					"bottom right",
+					"bottom left",
+					"top left",
+				][view.Prefs.Position % 4],
+			}}
+		>
+			{Preview ? (
 				<div className="hudRow">
 					<EventIcon id="rune.water" />
-					<b>圣水符</b>
-					<strong>00:08</strong>
+					<b>圣水符 · 预览</b>
+					<strong>20 秒后</strong>
 				</div>
-				<div className="hudRow">
-					<EventIcon id="neutral" />
-					<b>野怪刷新窗口</b>
-					<strong>00:08</strong>
-				</div>
-			</aside>
-		);
-	if (!view || view.Blocked || view.Overlay.Hidden || view.Match.Clock === null)
-		return null;
-	const now = view.Match.Clock;
-	const current = view.Overlay.Current ?? [];
-	const next = view.Overlay.Next ?? [];
-	const upcoming = next.filter((e) => e.Trigger === next[0].Trigger);
-	const rows = current.length ? current : upcoming;
-	if (!rows.length) return null;
-	return (
-		<aside className="hud" style={style}>
-			<div className="hudTitle">
-				<span>
-					{view.Demo ? "回放" : "比赛"} · {clock(now)}
-				</span>
-				<span>{current.length ? "当前提醒" : "距离提醒"}</span>
-			</div>
-			{rows.map((e) => {
-				const due = e.Trigger <= now;
-				return (
-					<div
-						key={`${e.ID}-${e.Target}-${e.Lead}`}
-						className={due ? "hudRow due" : "hudRow"}
-					>
+			) : (
+				Current?.map((e) => (
+					<div className="hudRow" key={`${e.ID}-${e.Target}-${e.Lead}`}>
 						<EventIcon id={e.ID} />
 						<b>{e.Name}</b>
 						<strong>
-							{due
-								? e.Lead
-									? `${e.Target - now} 秒后`
-									: "现在"
-								: clock(e.Trigger - now)}
+							{e.Target > now ? `${e.Target - now} 秒后` : "现在"}
 						</strong>
 					</div>
-				);
-			})}
+				))
+			)}
+			<div className="hudActions">
+				<span title="拖动浮窗">
+					<GripHorizontal />
+				</span>
+				{controls.map((c) => (
+					<button
+						type="button"
+						key={c.op}
+						title={c.title}
+						aria-label={c.title}
+						disabled={!act || !view.HasVoice || c.disabled}
+						onClick={() => act?.(c.op, "")}
+					>
+						{c.icon}
+					</button>
+				))}
+			</div>
 		</aside>
 	);
 }

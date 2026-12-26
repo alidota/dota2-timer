@@ -611,9 +611,7 @@
 	place-items: center;
 	border-radius: 12px;
 }
-.sample .hud {
-	width: 296px;
-}
+
 .app .rule {
 	grid-template-columns: 1.15fr 1.6fr 1fr 38px 38px 38px;
 	gap: 9px;

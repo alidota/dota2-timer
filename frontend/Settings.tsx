@@ -87,6 +87,9 @@ export function AudioSettings({ v, act, busy }: Controls) {
 	return (
 		<section>
 			<h1>语音设置</h1>
+			{v.HasVoice && (
+				<p>圣水符和强化符提前提醒使用短提示音。暂停仅本次有效，静音会保存。</p>
+			)}
 			<div className="setting">
 				语音播报
 				<Switch
@@ -130,12 +133,11 @@ export function AudioSettings({ v, act, busy }: Controls) {
 						</select>
 					</label>
 					<h2>试听</h2>
-					<p className="hint">
-						仅在等待比赛时可试听。试听不受播报开关影响。两种声音均只覆盖以下四种触发条件。
-					</p>
+					<p className="hint">仅在等待比赛时可试听。试听不受播报开关影响。</p>
 					{Object.entries({
+						"rune.water.prepare": "圣水符 / 强化符 · 提示音",
 						"lotus.prepare": "莲花 · 提前 15 秒",
-						"wisdom.execute": "经验符 · 到点",
+						"wisdom.execute": "经验符 · 提前提醒",
 						"tormentor.execute": "魔方 · 到点",
 						"pull.execute": "拉野 · 到点",
 					}).map(([id, label]) => (
@@ -229,7 +231,8 @@ export function OverlaySettings({ v, act, busy }: Controls) {
 							: "Ctrl+Alt+O 开关浮窗 · Ctrl+Alt+P 轮换屏幕与四角"}
 					</p>
 					<p className="hint">
-						赛外可预览。推荐使用无边框窗口，切到其他应用时浮窗仍可能置顶。
+						拖动提醒行调整位置，按钮可控制播报。提醒显示约 5
+						秒，显示时会接收鼠标点击。推荐使用无边框窗口，切到其他应用时浮窗仍可能置顶。
 					</p>
 				</>
 			)}

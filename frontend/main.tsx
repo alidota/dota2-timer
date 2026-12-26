@@ -59,6 +59,7 @@ export type View = {
 	};
 	Build: string;
 	HasVoice: boolean;
+	Paused: boolean;
 	Autostart: boolean;
 	StartupAvailable: boolean;
 	Overlay: {
@@ -67,7 +68,6 @@ export type View = {
 		Hidden: boolean;
 		ShortcutError: boolean;
 		Current: Reminder[] | null;
-		Next: Reminder[] | null;
 	};
 	Running: boolean;
 	Launching: boolean;
@@ -158,7 +158,7 @@ function App() {
 				.catch((e) => report(String(e)));
 		return off;
 	}, []);
-	if (isOverlay) return <Overlay view={v} />;
+	if (isOverlay) return <Overlay view={v} act={act} />;
 	async function act(op: string, value = path.trim()) {
 		lock(true);
 		report("");
@@ -449,7 +449,23 @@ function App() {
 				<span>{v.Demo ? "" : v.Setup}</span>
 				<span className="spacer" />
 				{v.Overlay.ShortcutError && <span>快捷键冲突</span>}
-				{!v.Demo && !guide && record}
+				{!v.Demo && !guide && (
+					<>
+						{v.HasVoice && (
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() => act(v.Paused ? "resume" : "pause")}
+							>
+								{v.Paused ? "恢复播报" : "暂停播报"}
+							</button>
+						)}
+						{record}
+						<button type="button" disabled={busy} onClick={() => act("folder")}>
+							打开目录
+						</button>
+					</>
+				)}
 				<span>规则 {v.Version}</span>
 			</footer>
 		</main>

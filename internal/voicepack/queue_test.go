@@ -41,8 +41,8 @@ func TestPreview(t *testing.T) {
 		t.Fatal("short lotus")
 	}
 	e.Resource = "rune.power.prepare"
-	if Preview(e) != 0 {
-		t.Fatal("unknown position")
+	if Preview(e) <= 0 {
+		t.Fatal("missing rune cue")
 	}
 }
 
@@ -91,5 +91,19 @@ func TestOutputFailure(t *testing.T) {
 	p.Output = func(string) bool { return true }
 	if p.Update(time.Second, s, []reminder.Event{event("pull.execute", 1, 2)}) == nil {
 		t.Fatal("failed clip still busy")
+	}
+}
+
+func TestCoincidentRune(t *testing.T) {
+	w, r := event("wisdom.prepare", 90, 2), event("rune.power.prepare", 85, 2)
+	w.Lead, r.Lead = 30, 30
+	var q Queue
+	got := q.Step(0, 0, []reminder.Event{r, w}, Preview)
+	if got == nil || got.Resource != Combined || q.CombinedCount != 1 || len(q.pending) != 0 {
+		t.Fatal(got, q)
+	}
+	clip := WithCue(Beep(), 100)
+	if len(clip) != 44+2*5760 || len(Adjust(clip, 50)) == 0 {
+		t.Fatal("invalid combined audio")
 	}
 }

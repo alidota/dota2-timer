@@ -69,7 +69,7 @@ func (d *Desktop) Save(raw string) error {
 	}
 	d.applyRules(c)
 	_, d.v.Next = d.engine.Step(d.v.Match)
-	d.v.Overlay.update(d.v.Match, nil, d.engine.OverlayNext)
+	d.v.Overlay.update(d.v.Match, nil)
 	d.v.Message = "规则已保存，从当前时刻生效"
 	d.publish()
 	return nil

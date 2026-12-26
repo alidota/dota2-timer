@@ -24,7 +24,7 @@ func TestDemo(t *testing.T) {
 				t.Fatal("stale preview")
 			}
 		}
-		if d.cursor == len(d.frames)-2 && len(d.v.History) != 4 {
+		if d.cursor == len(d.frames)-2 && len(d.v.History) != 3 {
 			t.Fatal(d.v.History)
 		}
 	}
@@ -179,5 +179,18 @@ func TestGameLaunchState(t *testing.T) {
 	d.updateLaunch(now.Add(time.Minute), false, nil)
 	if d.v.Launching {
 		t.Fatal("startup timeout")
+	}
+}
+
+func TestVoiceControls(t *testing.T) {
+	d := Desktop{emit: func(View) {}}
+	d.loadPreferences()
+	for _, op := range []string{"pause", "mute", "resume"} {
+		if err := d.Action(op, ""); err != nil {
+			t.Fatal(err)
+		}
+		if d.v.Paused != (op != "resume") || d.v.Prefs.Muted != (op != "pause") {
+			t.Fatal(op)
+		}
 	}
 }
