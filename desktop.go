@@ -167,7 +167,7 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 	if s.Connection == match.Stale {
 		d.engine.Break()
 		d.v.Overlay.clear()
-		d.stopAudio()
+		d.audio.Stop()
 	}
 	if p != nil {
 		s.Update(*p, now)
@@ -180,15 +180,15 @@ func (d *Desktop) advance(now time.Duration, p *gsi.Packet) {
 	}
 	if before.Connection != s.Connection || before.Clock != s.Clock || before.Phase != s.Phase || before.Mode != s.Mode || before.Session != s.Session || before.Blocked() != s.Blocked() {
 		due, next := d.engine.Step(*s)
-		if d.audition && !canPreview(*s) {
-			d.stopAudio()
-		}
 		if !d.v.Prefs.Muted && !d.v.Paused {
 			if played := d.audio.Update(now, *s, due); played != nil {
+				d.audition = false // A live cue has replaced the manual sample.
 				slog.Info("audio started", "resource", played.Resource, "delay", *s.Clock-played.Trigger)
 			}
 		}
-		d.v.Overlay.update(*s, due)
+		if d.v.Overlay.update(*s, due) && !d.v.Prefs.Hidden {
+			d.v.Overlay.Preview = false
+		}
 		d.v.Overlay.Hidden = d.v.Prefs.Hidden && !d.v.Overlay.Preview
 		d.v.Next = next
 		if before.Session != s.Session {
@@ -280,9 +280,6 @@ func (d *Desktop) Action(op, path string) error {
 		return nil
 	}
 	if op == "overlay-preview" && d.v.Overlay.Available {
-		if !canPreview(d.v.Match) {
-			return errors.New("仅在等待比赛时可预览")
-		}
 		d.v.Overlay.Hidden = false
 		d.v.Overlay.Preview = !d.v.Overlay.Preview
 		if !d.v.Overlay.Preview {

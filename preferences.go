@@ -101,8 +101,8 @@ func (d *Desktop) stopAudio() {
 }
 
 func (d *Desktop) auditionClip(id string) error {
-	if d.audio.Output == nil || !canPreview(d.v.Match) {
-		return errors.New("仅可在等待比赛时试听可用的语音包")
+	if d.audio.Output == nil {
+		return errors.New("当前没有可用的音频输出")
 	}
 	lead := 0
 	if id == "lotus.prepare" {

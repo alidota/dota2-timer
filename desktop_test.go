@@ -9,6 +9,7 @@ import (
 	"timer/internal/gsi"
 	"timer/internal/match"
 	"timer/internal/reminder"
+	"timer/internal/voicepack"
 )
 
 func TestDemo(t *testing.T) {
@@ -192,5 +193,36 @@ func TestVoiceControls(t *testing.T) {
 		if d.v.Paused != (op != "resume") || d.v.Prefs.Muted != (op != "pause") {
 			t.Fatal(op)
 		}
+	}
+}
+
+func TestManualPreviewYieldsToReminder(t *testing.T) {
+	d := Desktop{emit: func(View) {}, engine: reminder.Engine{Config: reminder.Preset("")}}
+	d.v.Overlay.Available = true
+	var played []string
+	d.audio.Output = func(id string) bool { played = append(played, id); return true }
+	d.audio.Duration = voicepack.Preview
+	p, err := gsi.Decode([]byte(`{"map":{"name":"dota","clock_time":98,"paused":false,"game_state":"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS"},"player":{"team_name":"dire","activity":"playing"}}`), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.advance(0, &p)
+	for _, op := range []string{"audition", "overlay-preview"} {
+		if err := d.Action(op, "lotus.prepare"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p.Map.Clock = new(99)
+	d.advance(time.Second, &p)
+	if !d.audition || !d.v.Overlay.Preview {
+		t.Fatal("tick interrupted preview")
+	}
+	p.Map.Clock = new(100)
+	d.advance(2*time.Second, &p)
+	if d.audition || d.v.Overlay.Preview || len(d.v.Overlay.Current) != 1 {
+		t.Fatal("live reminder blocked")
+	}
+	if err := d.Action("stop-audio", ""); err != nil || len(played) != 2 || played[1] != "rune.water.prepare" {
+		t.Fatal(err, played)
 	}
 }

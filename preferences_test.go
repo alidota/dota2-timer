@@ -71,8 +71,14 @@ func TestThemeKeepsMatchAndAudio(t *testing.T) {
 	}
 	d.v.Match.Connection = match.Connected
 	d.v.Match.Phase = match.Active
-	if d.Action("audition", "lotus.prepare") == nil {
-		t.Fatal("audition during match")
+	if err := d.Action("audition", "lotus.prepare"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Action("stop-audio", ""); err != nil || d.audition || played[len(played)-1] != "" {
+		t.Fatal(err, played)
+	}
+	if err := d.Action("stop-audio", ""); err != nil || len(played) != 4 {
+		t.Fatal(err, played)
 	}
 }
 

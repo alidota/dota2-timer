@@ -27,9 +27,9 @@
 .app footer {
 	display: flex;
 	background: var(--paper);
-	padding: 0 20px;
-	gap: 14px;
-	height: 60px;
+	padding: 0 16px;
+	gap: 10px;
+	height: 54px;
 }
 .app footer {
 	height: auto;
@@ -66,7 +66,7 @@
 	min-height: 0;
 }
 .app .body {
-	padding: 22px;
+	padding: 16px;
 	margin: 0;
 	min-height: 0;
 }
@@ -79,14 +79,14 @@
 	border-right: 1px solid var(--line);
 	flex-direction: column;
 	gap: 8px;
-	padding: 24px 10px;
+	padding: 18px 8px;
 	overflow: auto;
 }
 :where(.jade) :where(nav) button.navItem {
-	height: 48px;
+	height: 42px;
 	width: 100%;
 	border: 0;
-	border-radius: 9px;
+	border-radius: 6px;
 	justify-content: flex-start;
 	padding: 0 14px;
 	gap: 13px;
@@ -114,9 +114,9 @@
 .panel {
 	background: var(--paper);
 	border: 1px solid var(--line);
-	padding: 20px;
-	border-radius: 14px;
-	box-shadow: 0 4px 16px #243d6607;
+	padding: 16px;
+	border-radius: 9px;
+	box-shadow: 0 1px 4px #243d6606;
 	min-width: 0;
 }
 .dashboard,
@@ -128,7 +128,7 @@
 }
 .dashboard {
 	display: grid;
-	gap: 18px;
+	gap: 12px;
 	grid-template-columns: minmax(0, 1fr);
 }
 .dashboard h2 {
@@ -141,7 +141,7 @@
 .hero,
 .lower {
 	display: grid;
-	gap: 18px;
+	gap: 12px;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr);
 }
 .clockFace,
@@ -161,7 +161,7 @@
 .jade .focusEvent {
 	background: white;
 	border: 1px solid var(--line);
-	border-radius: 15px;
+	border-radius: 9px;
 	min-height: clamp(128px, 19vh, 180px);
 	padding: 16px 22px;
 }
@@ -319,7 +319,7 @@
 .quick > div,
 .quick > .previewButton {
 	border: 1px solid var(--line);
-	border-radius: 10px;
+	border-radius: 7px;
 	min-height: 56px;
 	padding: 10px 14px;
 	align-items: center;
@@ -396,12 +396,12 @@
 		linear-gradient(to top, var(--wash), transparent 14%),
 		linear-gradient(90deg, #faf6f0dd 0%, #faf6f0bf 29%, transparent 54%),
 		url("/river.png") center / cover;
-	min-height: clamp(285px, 34vw, 435px);
+	min-height: clamp(248px, 30vw, 368px);
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
 	justify-content: center;
-	gap: 14px;
+	gap: 10px;
 	padding: 3% 5%;
 	font-family: var(--serif);
 }
@@ -537,7 +537,7 @@
 .river .quick > .previewButton {
 	border: 0;
 	min-height: 42px;
-	gap: 18px;
+	gap: 12px;
 }
 .river .quick > .previewButton {
 	background: var(--blue);
@@ -549,7 +549,7 @@
 	color: white;
 }
 .history {
-	margin-top: 18px;
+	margin-top: 12px;
 	padding: 12px 18px;
 }
 .history h2 {
@@ -558,7 +558,7 @@
 .settings,
 .welcome {
 	max-width: 960px;
-	padding: 26px;
+	padding: 18px 22px;
 }
 .settings h1,
 .welcome h1 {
@@ -566,7 +566,7 @@
 }
 .settings h2,
 .welcome h2 {
-	margin-top: 22px;
+	margin-top: 16px;
 }
 .setting,
 .themes {
@@ -574,7 +574,7 @@
 	align-items: center;
 	justify-content: space-between;
 	border-bottom: 1px solid var(--line);
-	padding: 16px 0;
+	padding: 11px 0;
 	gap: 10px;
 }
 .setting:last-child {
@@ -582,7 +582,7 @@
 }
 .themes .choice {
 	flex: 1;
-	min-height: 64px;
+	min-height: 52px;
 	background: var(--wash);
 	font-size: 16px;
 	color: var(--ink);
@@ -609,7 +609,7 @@
 	padding: 24px;
 	display: grid;
 	place-items: center;
-	border-radius: 12px;
+	border-radius: 8px;
 }
 
 .app .rule {
@@ -631,7 +631,7 @@
 @media (max-width: 1000px) {
 	.river header:has(nav) {
 		height: auto;
-		min-height: 60px;
+		min-height: 54px;
 		flex-wrap: wrap;
 		padding-top: 10px;
 	}
@@ -704,4 +704,34 @@
 .river .demoBar {
 	margin-bottom: -18px;
 	border-radius: 0;
+}
+.auditionHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 16px 0 8px;
+}
+.auditionHead h2,
+.auditionHead p {
+	margin: 0;
+}
+.auditionHead p {
+	margin-top: 3px;
+}
+.auditionHead button,
+.auditionList button {
+	background: transparent;
+	border-color: var(--line);
+	padding: 4px 10px;
+}
+.auditionList button {
+	color: var(--blue);
+}
+.auditionHead button:hover,
+.auditionList button:hover {
+	background: var(--wash);
+}
+.auditionList .setting {
+	padding: 9px 0;
 }

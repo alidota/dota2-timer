@@ -16,16 +16,12 @@ type Overlay struct {
 
 func (o *Overlay) clear() {
 	o.Current = nil
-
 }
 
-func (o *Overlay) update(s match.State, due []reminder.Event) {
-	if !canPreview(s) {
-		o.Preview = false
-	}
+func (o *Overlay) update(s match.State, due []reminder.Event) bool {
 	if !s.Eligible() {
 		o.clear()
-		return
+		return false
 	}
 	now := *s.Clock
 	var current []reminder.Event
@@ -37,8 +33,10 @@ func (o *Overlay) update(s match.State, due []reminder.Event) {
 			}
 		}
 	}
+	fresh := false
 	for _, e := range due {
 		if slices.Contains(e.Channels, "overlay") && e.Valid(now) {
+			fresh = true
 			e.Expires = now + 4
 			current = append(current, e)
 		}
@@ -47,6 +45,7 @@ func (o *Overlay) update(s match.State, due []reminder.Event) {
 	o.Current = current[:min(3, len(current))]
 
 	o.last = now
+	return fresh
 }
 
 // Cycle clockwise through the work area in logical pixels.
@@ -60,8 +59,4 @@ func overlayXY(x, y, w, h, corner int) (int, int) {
 		top = dy - top
 	}
 	return x + left, y + top
-}
-
-func canPreview(s match.State) bool {
-	return s.Connection == match.Waiting || (s.Connection == match.Connected && s.Phase == match.Idle)
 }

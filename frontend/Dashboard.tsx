@@ -75,7 +75,7 @@ export function Quick({ v, act, busy }: Controls) {
 			<button
 				className="previewButton"
 				type="button"
-				disabled={busy || !v.Overlay.Available || !waiting(v)}
+				disabled={busy || !v.Overlay.Available}
 				onClick={() => act("overlay-preview")}
 			>
 				<Monitor />

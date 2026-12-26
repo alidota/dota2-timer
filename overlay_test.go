@@ -67,11 +67,14 @@ func TestOverlayPreview(t *testing.T) {
 	d.v.Match.Connection = match.Connected
 	d.v.Match.Phase = match.Paused
 	d.v.Overlay.update(d.v.Match, nil)
-	if d.v.Overlay.Preview {
-		t.Fatal("preview survived game transition")
+	if !d.v.Overlay.Preview {
+		t.Fatal("manual preview interrupted")
 	}
-	if err := d.Action("overlay-preview", ""); err == nil {
-		t.Fatal("preview while paused")
+	if err := d.Action("overlay-preview", ""); err != nil || d.v.Overlay.Preview {
+		t.Fatal("stop preview while paused")
+	}
+	if err := d.Action("overlay-preview", ""); err != nil || !d.v.Overlay.Preview {
+		t.Fatal("start preview while paused")
 	}
 	if err := d.Action("overlay", ""); err != nil || !d.v.Overlay.Hidden {
 		t.Fatal(err)

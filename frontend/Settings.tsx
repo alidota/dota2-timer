@@ -6,7 +6,7 @@ import {
 	Square,
 	Timer,
 } from "lucide-react";
-import { type Controls, Switch, waiting } from "./Dashboard";
+import { type Controls, Switch } from "./Dashboard";
 import { Overlay } from "./Overlay";
 
 export function ThemeChoice({ v, act, busy }: Controls) {
@@ -132,35 +132,41 @@ export function AudioSettings({ v, act, busy }: Controls) {
 							))}
 						</select>
 					</label>
-					<h2>试听</h2>
-					<p className="hint">仅在等待比赛时可试听。试听不受播报开关影响。</p>
-					{Object.entries({
-						"rune.water.prepare": "圣水符 / 强化符 · 提示音",
-						"lotus.prepare": "莲花 · 提前 15 秒",
-						"wisdom.execute": "经验符 · 提前提醒",
-						"tormentor.execute": "魔方 · 到点",
-						"pull.execute": "拉野 · 到点",
-					}).map(([id, label]) => (
-						<div key={id} className="setting">
-							{label}
-							<button
-								type="button"
-								disabled={busy || !waiting(v)}
-								onClick={() => act("audition", id)}
-							>
-								<Play />
-								试听
-							</button>
+					<div className="auditionHead">
+						<div>
+							<h2>试听</h2>
+							<p className="hint">静音时也可试听。比赛提醒优先播放。</p>
 						</div>
-					))}
-					<button
-						type="button"
-						disabled={busy || !waiting(v)}
-						onClick={() => act("stop-audio")}
-					>
-						<Square />
-						停止试听
-					</button>
+						<button
+							type="button"
+							disabled={busy}
+							onClick={() => act("stop-audio")}
+						>
+							<Square />
+							停止试听
+						</button>
+					</div>
+					<div className="auditionList">
+						{Object.entries({
+							"rune.water.prepare": "圣水符 / 强化符 · 提示音",
+							"lotus.prepare": "莲花 · 提前 15 秒",
+							"wisdom.execute": "经验符 · 提前提醒",
+							"tormentor.execute": "魔方 · 到点",
+							"pull.execute": "拉野 · 到点",
+						}).map(([id, label]) => (
+							<div key={id} className="setting">
+								{label}
+								<button
+									type="button"
+									disabled={busy}
+									onClick={() => act("audition", id)}
+								>
+									<Play />
+									试听
+								</button>
+							</div>
+						))}
+					</div>
 				</>
 			)}
 		</section>
@@ -211,7 +217,7 @@ export function OverlaySettings({ v, act, busy }: Controls) {
 						<div className="tools">
 							<button
 								type="button"
-								disabled={!waiting(v) || busy}
+								disabled={busy}
 								onClick={() => act("overlay-preview")}
 							>
 								{v.Overlay.Preview ? "结束预览" : "预览浮窗"}
