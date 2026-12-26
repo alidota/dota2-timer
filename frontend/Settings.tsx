@@ -212,8 +212,11 @@ export function OverlaySettings({ v, act, busy }: Controls) {
 						</label>
 					))}
 					<div className="setting">
-						屏幕 {Math.floor(v.Prefs.Position / 4) + 1} ·{" "}
-						{["右上", "右下", "左下", "左上"][v.Prefs.Position % 4]}
+						预设{" "}
+						{v.Prefs.Position < 4
+							? "主屏"
+							: `屏幕 ${Math.floor(v.Prefs.Position / 4) + 1}`}{" "}
+						· {["右上", "右下", "左下", "左上"][v.Prefs.Position % 4]}
 						<div className="tools">
 							<button
 								type="button"
@@ -228,6 +231,13 @@ export function OverlaySettings({ v, act, busy }: Controls) {
 								onClick={() => act("overlay-move")}
 							>
 								换位置
+							</button>
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() => act("overlay-primary")}
+							>
+								回到主屏
 							</button>
 						</div>
 					</div>

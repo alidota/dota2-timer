@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log/slog"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -15,19 +16,56 @@ func setupOverlay(app *application.App, d *Desktop) {
 		Frameless: true, DisableResize: true, AlwaysOnTop: true, Hidden: true,
 		BackgroundType: application.BackgroundTypeTransparent,
 		Windows: application.WindowsWindow{
-			HiddenOnTaskbar: true,
+			HiddenOnTaskbar:                   true,
+			DisableFramelessWindowDecorations: true,
+			WindowDidMoveDebounceMS:           200,
 			// Use DirectComposition for transparent WebView backgrounds.
 			ExStyle: w32.WS_EX_NOACTIVATE | w32.WS_EX_NOREDIRECTIONBITMAP | w32.WS_EX_TOOLWINDOW | w32.WS_EX_TOPMOST,
 		},
 	})
 	emit := d.emit
 	visible := false
+	lastW, lastH := 0, 0
+	logWindow := func(event string) {
+		s, err := window.GetScreen()
+		if err != nil || s == nil {
+			slog.Warn("overlay screen unavailable", "event", event)
+			return
+		}
+		w, h := window.Size()
+		slog.Info("overlay window", "event", event, "primary", s.IsPrimary, "scale", s.ScaleFactor, "width", w, "height", h)
+	}
+	window.OnWindowEvent(events.Windows.WindowDidMove, func(*application.WindowEvent) { logWindow("move") })
+	window.OnWindowEvent(events.Windows.WindowDPIChanged, func(*application.WindowEvent) { logWindow("dpi") })
 	d.emit = func(v View) {
 		emit(v)
 		show := v.Overlay.Preview || (!v.Overlay.Hidden && len(v.Overlay.Current) > 0 && v.Blocked == "")
-		if show != visible {
+		rows := len(v.Overlay.Current)
+		if v.Overlay.Preview {
+			rows = 1
+		}
+		w, h := overlaySize(rows, v.Prefs.Size)
+		resize := show && (!visible || w != lastW || h != lastH)
+		toggle := show != visible
+		if resize || toggle {
+			if resize {
+				lastW, lastH = w, h
+			}
 			visible = show
 			application.InvokeAsync(func() {
+				if resize {
+					b := window.Bounds()
+					b.Width, b.Height = w, h
+					if s, err := window.GetScreen(); err == nil && s != nil {
+						a := s.WorkArea
+						b.X = max(a.X, min(b.X, a.X+a.Width-w))
+						b.Y = max(a.Y, min(b.Y, a.Y+a.Height-h))
+					}
+					window.SetBounds(b)
+				}
+				if !toggle {
+					return
+				}
 				if show {
 					window.Show()
 				} else {
@@ -38,7 +76,7 @@ func setupOverlay(app *application.App, d *Desktop) {
 	}
 	var mu sync.Mutex
 
-	place := func(advance bool) {
+	place := func(advance, reset bool) {
 		mu.Lock()
 		defer mu.Unlock()
 		screens := app.Screen.GetAll()
@@ -47,8 +85,15 @@ func setupOverlay(app *application.App, d *Desktop) {
 		}
 		d.mu.Lock()
 		p := d.v.Prefs
-		if advance {
+		rows := len(d.v.Overlay.Current)
+		if d.v.Overlay.Preview {
+			rows = 1
+		}
+		if advance || reset {
 			p.Position = (p.Position + 1) % (4 * len(screens))
+			if reset {
+				p.Position = 0
+			}
 			if err := d.savePreferences(p); err != nil {
 				d.v.Message = "浮窗位置保存失败"
 				d.publish()
@@ -56,13 +101,24 @@ func setupOverlay(app *application.App, d *Desktop) {
 		}
 		d.mu.Unlock()
 		slot := p.Position % (4 * len(screens))
-		area := screens[slot/4].WorkArea
-		window.SetPosition(overlayXY(area.X, area.Y, area.Width, area.Height, slot%4))
+		primary := 0
+		for i, s := range screens {
+			if s.IsPrimary {
+				primary = i
+				break
+			}
+		}
+		area := screens[screenIndex(slot/4, primary)].WorkArea
+		w, h := overlaySize(rows, p.Size)
+		x, y := overlayXY(area.X, area.Y, area.Width, area.Height, slot%4, w, h)
+		window.SetBounds(application.Rect{X: x, Y: y, Width: w, Height: h})
+		logWindow("place")
 	}
-	d.moveOverlay = func() { place(true) }
+	d.moveOverlay = func() { place(true, false) }
+	d.resetOverlay = func() { place(false, true) }
 	var once sync.Once
 	window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
-		place(false)
+		place(false, false)
 		once.Do(func() {
 			toggle := app.GlobalShortcut.Register("Ctrl+Alt+O", func() { _ = d.Action("overlay", "") })
 			move := app.GlobalShortcut.Register("Ctrl+Alt+P", d.moveOverlay)

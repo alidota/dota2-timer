@@ -49,11 +49,20 @@ html.overlay #root {
 	padding: 0;
 	min-height: 0;
 }
-.hudActions button:hover:enabled {
-	background: #ffffff29;
-}
-.overlay .hudRow,
-.overlay .hudActions span {
+/* Keep nested SVG paths and text out of Wails' drag hit testing. */
+.overlay .hud {
 	--wails-draggable: drag;
 	cursor: move;
+}
+.overlay .hudRow > *,
+.overlay .hudActions span > * {
+	pointer-events: none;
+}
+.overlay .hudActions button {
+	--wails-draggable: no-drag;
+	cursor: pointer;
+}
+
+.hudActions button:hover:enabled {
+	background: #ffffff29;
 }

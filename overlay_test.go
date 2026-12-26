@@ -45,11 +45,11 @@ func TestOverlayLifecycle(t *testing.T) {
 	}
 }
 func TestOverlayPosition(t *testing.T) {
-	x, y := overlayXY(-1920, 20, 1920, 1080, 0)
+	x, y := overlayXY(-1920, 20, 1920, 1080, 0, overlayWidth, overlayHeight)
 	if x != -overlayWidth-24 || y != 44 {
 		t.Fatal(x, y)
 	}
-	x, y = overlayXY(0, 0, 120, 80, 2)
+	x, y = overlayXY(0, 0, 120, 80, 2, overlayWidth, 104)
 	if x != 0 || y != 0 {
 		t.Fatal(x, y)
 	}
@@ -78,5 +78,21 @@ func TestOverlayPreview(t *testing.T) {
 	}
 	if err := d.Action("overlay", ""); err != nil || !d.v.Overlay.Hidden {
 		t.Fatal(err)
+	}
+}
+
+func TestOverlayFit(t *testing.T) {
+	for _, tc := range []struct{ rows, scale, w, h int }{
+		{0, 100, 176, 56}, {1, 100, 176, 56}, {2, 100, 176, 80}, {3, 100, 176, 104}, {1, 70, 124, 40}, {2, 85, 150, 68},
+	} {
+		w, h := overlaySize(tc.rows, tc.scale)
+		if w != tc.w || h != tc.h {
+			t.Fatal(tc, w, h)
+		}
+	}
+	for i, want := range []int{2, 0, 1, 3} {
+		if got := screenIndex(i, 2); got != want {
+			t.Fatal(i, got)
+		}
 	}
 }

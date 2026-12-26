@@ -1,3 +1,4 @@
+import { Call } from "@wailsio/runtime";
 import { GripHorizontal, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { EventIcon } from "./EventIcon";
 import type { View } from "./main";
@@ -28,15 +29,27 @@ export function Overlay({
 	return (
 		<aside
 			className="hud"
+			onPointerDownCapture={(event) => {
+				if (
+					act &&
+					event.button === 0 &&
+					!(event.target as Element).closest("button")
+				) {
+					void Call.ByName(
+						"main.Desktop.Action",
+						"overlay-drag-press",
+						"",
+					).catch(() => {});
+				}
+			}}
 			style={{
 				backgroundColor: `rgba(13,22,34,${view.Prefs.Opacity / 100})`,
 				transform: `scale(${view.Prefs.Size / 100})`,
-				transformOrigin: [
-					"top right",
-					"bottom right",
-					"bottom left",
-					"top left",
-				][view.Prefs.Position % 4],
+				transformOrigin: act
+					? "top left"
+					: ["top right", "bottom right", "bottom left", "top left"][
+							view.Prefs.Position % 4
+						],
 			}}
 		>
 			{Preview ? (

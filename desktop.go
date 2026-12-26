@@ -40,26 +40,27 @@ type View struct {
 	Revision                    int
 }
 type Desktop struct {
-	openFolder  func() error
-	setStartup  func(bool) error
-	audition    bool
-	moveOverlay func()
-	launchUntil time.Time
-	engine      reminder.Engine
-	audio       voicepack.Player
-	frames      []frame
-	cursor      int
-	mu          sync.Mutex
-	v           View
-	dir, token  string
-	emit        func(View)
-	start       time.Time
-	server      *http.Server
-	stop        chan struct{}
-	wg          sync.WaitGroup
-	file        *os.File
-	rec         replay.Recorder
-	recordStart time.Duration
+	openFolder   func() error
+	setStartup   func(bool) error
+	audition     bool
+	moveOverlay  func()
+	resetOverlay func()
+	launchUntil  time.Time
+	engine       reminder.Engine
+	audio        voicepack.Player
+	frames       []frame
+	cursor       int
+	mu           sync.Mutex
+	v            View
+	dir, token   string
+	emit         func(View)
+	start        time.Time
+	server       *http.Server
+	stop         chan struct{}
+	wg           sync.WaitGroup
+	file         *os.File
+	rec          replay.Recorder
+	recordStart  time.Duration
 }
 
 func (d *Desktop) Snapshot() View { d.mu.Lock(); defer d.mu.Unlock(); return d.view() }
@@ -239,6 +240,14 @@ func (d *Desktop) finish() {
 func (d *Desktop) Action(op, path string) error {
 	if op == "folder" && d.openFolder != nil {
 		return d.openFolder()
+	}
+	if op == "overlay-drag-press" {
+		slog.Info("overlay drag press")
+		return nil
+	}
+	if op == "overlay-primary" && d.resetOverlay != nil {
+		d.resetOverlay()
+		return nil
 	}
 	if op == "overlay-move" && d.moveOverlay != nil {
 		d.moveOverlay()

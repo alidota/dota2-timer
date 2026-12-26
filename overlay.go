@@ -6,7 +6,24 @@ import (
 	"timer/internal/reminder"
 )
 
-const overlayWidth, overlayHeight = 176, 104
+const overlayWidth, overlayHeight = 176, 56
+
+// Match .hud padding, controls and 24px reminder rows. Round up fractional DIPs.
+func overlaySize(rows, scale int) (int, int) {
+	h := overlayHeight + 24*(max(1, min(rows, 3))-1)
+	return (overlayWidth*scale + 99) / 100, (h*scale + 99) / 100
+}
+
+// Present the primary monitor first without mutating Wails' shared screen list.
+func screenIndex(slot, primary int) int {
+	if slot == 0 {
+		return primary
+	}
+	if slot <= primary {
+		return slot - 1
+	}
+	return slot
+}
 
 type Overlay struct {
 	Available, Hidden, ShortcutError, Preview bool
@@ -49,8 +66,8 @@ func (o *Overlay) update(s match.State, due []reminder.Event) bool {
 }
 
 // Cycle clockwise through the work area in logical pixels.
-func overlayXY(x, y, w, h, corner int) (int, int) {
-	dx, dy := max(0, w-overlayWidth), max(0, h-overlayHeight)
+func overlayXY(x, y, w, h, corner, width, height int) (int, int) {
+	dx, dy := max(0, w-width), max(0, h-height)
 	left, top := min(24, dx/2), min(24, dy/2)
 	if corner == 0 || corner == 1 {
 		left = dx - left

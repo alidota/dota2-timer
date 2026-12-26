@@ -87,3 +87,6 @@ Go 全量测试、双平台 vet 和构建、前端检查、测试与构建通过
 README 和正式版发布说明已加入语音作者署名、OpenDota 链接及仅限软件内播放的使用范围。
 
 已发布 [v0.1.12 正式版](https://github.com/alidota/dota2-timer/releases/tag/v0.1.12)，核实 Latest、署名与版权文案。唯一上传附件 DotaTimer-Voice.exe 经公开下载与本地构建逐字节比对一致。Windows 实机验收仍待完成。
+
+### 0.1.13-dev · 双屏诊断
+调整原生装饰、窗口尺寸及拖动区域，增加主屏复位和本地诊断。Go 全量、双平台 vet、本机构建、前端检查、测试、构建和 Windows x64 语音版打包通过。CLI 跳过视觉检查。Windows 待复核矩形边框、不同 DPI 下连续跨屏往返、截图前后拖动、按钮响应和游戏焦点。未发布。
