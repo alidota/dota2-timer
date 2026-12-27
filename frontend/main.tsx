@@ -7,16 +7,16 @@ import {
 	CircleCheck,
 	CircleDot,
 	History,
-	Hourglass,
 	LayoutDashboard,
 	ListOrdered,
-	Palette,
+	Moon,
 	PanelsTopLeft,
 	Play,
 	RefreshCw,
 	Settings,
 	Square,
 	StepForward,
+	Sun,
 	Timer,
 	Trash2,
 	Volume2,
@@ -194,7 +194,7 @@ function App() {
 			)}
 		</button>
 	);
-	const river = v.Prefs.Theme === "river";
+	const dark = v.Prefs.Theme === "river";
 	const guide = !v.Prefs.Welcomed && !v.Demo;
 	const controls = { v, act, busy };
 	const nav = (
@@ -214,7 +214,7 @@ function App() {
 							ask(false);
 						}}
 					>
-						{!river && <Icon className="navIcon" />}
+						<Icon className="navIcon" />
 						{name}
 					</button>
 				);
@@ -222,38 +222,76 @@ function App() {
 		</nav>
 	);
 	return (
-		<main className={river ? "app river" : "app jade"}>
+		<main className={dark ? "app dark" : "app"}>
 			<header>
 				<div className="brand">
-					{river ? <Hourglass /> : <Timer />} Dota Timer
+					<Timer /> Dota Timer
 				</div>
-				{!guide && river && nav}
+				<span className="spacer" />
+				{!guide && (
+					<button
+						className="link"
+						type="button"
+						onClick={() => go(4)}
+						title="连接诊断"
+					>
+						<i
+							className={connected && !v.Blocked && v.Enabled ? "online" : ""}
+						/>
+						{v.Demo
+							? "离线回放"
+							: v.Recording
+								? "正在录制"
+								: v.Paused
+									? "播报暂停"
+									: !connected
+										? v.Match.Connection
+										: !v.Enabled
+											? "规则关闭"
+											: v.Blocked
+												? "提醒受限"
+												: "提醒正常"}
+					</button>
+				)}
+				{!guide && v.HasVoice && !v.Demo && (
+					<button
+						type="button"
+						disabled={busy}
+						onClick={() => act(v.Paused ? "resume" : "pause")}
+					>
+						{v.Paused ? "恢复播报" : "暂停播报"}
+					</button>
+				)}
+				{!guide && page === 0 && (
+					<button
+						type="button"
+						title="设置"
+						aria-label="设置"
+						onClick={() => go(1)}
+					>
+						<Settings />
+					</button>
+				)}
 				<button
 					type="button"
 					className="themeFlip"
 					title="切换主题"
 					disabled={busy}
-					onClick={() => act("theme", river ? "jade" : "river")}
+					onClick={() => act("theme", dark ? "jade" : "river")}
 				>
-					<Palette />
-					{river ? "翡翠时间轴" : "河道交锋"}
+					{dark ? <Sun /> : <Moon />}
 				</button>
-				{!guide && (
+				{!guide && !running && (
 					<button
-						className={running ? "gameRunning" : "primary"}
+						className="primary"
 						type="button"
-						disabled={busy || running || v.Launching}
+						disabled={busy || v.Launching}
 						onClick={() => act(v.Demo ? "step" : "launch")}
 					>
 						{v.Demo ? (
 							<>
 								<StepForward />
 								下一帧
-							</>
-						) : running ? (
-							<>
-								<CircleCheck />
-								游戏运行中
 							</>
 						) : v.Launching ? (
 							"启动中…"
@@ -267,7 +305,7 @@ function App() {
 				)}
 			</header>
 			<div className={guide ? "workspace guide" : "workspace"}>
-				{!guide && !river && nav}
+				{!guide && page !== 0 && nav}
 				<div className="body">
 					{(error || v.Message) && (
 						<p className={error ? "feedback danger" : "feedback"} role="status">
@@ -350,6 +388,7 @@ function App() {
 									</div>
 									<div className="heading">
 										<h1>连接诊断</h1>
+										<small>规则 {v.Version}</small>
 									</div>
 									<h2>
 										<Cable />
@@ -370,6 +409,10 @@ function App() {
 										</dd>
 										<dt>提醒状态</dt>
 										<dd>{!v.Enabled ? "未启用规则" : v.Blocked || "运行中"}</dd>
+										<dt>浮窗快捷键</dt>
+										<dd>
+											{v.Overlay.ShortcutError ? "快捷键冲突" : "未报告冲突"}
+										</dd>
 										<dt>启动参数</dt>
 										<dd>未检测</dd>
 									</dl>
@@ -385,6 +428,16 @@ function App() {
 												<dt>Dota 2</dt>
 												<dd>{v.Install.Game || "未发现"}</dd>
 											</dl>
+											<div className="tools">
+												{record}
+												<button
+													type="button"
+													disabled={busy}
+													onClick={() => act("folder")}
+												>
+													打开目录
+												</button>
+											</div>
 											<form
 												onSubmit={(e) => {
 													e.preventDefault();
@@ -436,38 +489,6 @@ function App() {
 					)}
 				</div>
 			</div>
-			<footer>
-				<button
-					className="link"
-					disabled={guide}
-					type="button"
-					onClick={() => go(4)}
-				>
-					<i className={connected ? "online" : ""} />
-					{v.Demo ? "离线回放" : v.Match.Connection}
-				</button>
-				<span>{v.Demo ? "" : v.Setup}</span>
-				<span className="spacer" />
-				{v.Overlay.ShortcutError && <span>快捷键冲突</span>}
-				{!v.Demo && !guide && (
-					<>
-						{v.HasVoice && (
-							<button
-								type="button"
-								disabled={busy}
-								onClick={() => act(v.Paused ? "resume" : "pause")}
-							>
-								{v.Paused ? "恢复播报" : "暂停播报"}
-							</button>
-						)}
-						{record}
-						<button type="button" disabled={busy} onClick={() => act("folder")}>
-							打开目录
-						</button>
-					</>
-				)}
-				<span>规则 {v.Version}</span>
-			</footer>
 		</main>
 	);
 }

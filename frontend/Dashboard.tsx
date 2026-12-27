@@ -6,8 +6,8 @@ import {
 	Timer,
 	Volume2,
 } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
-import { clock } from "./clock";
+import { useEffect, useState } from "react";
+import { clock, remaining } from "./clock";
 import { EventIcon } from "./EventIcon";
 import type { Reminder, View } from "./main";
 import type { Config } from "./rules";
@@ -89,49 +89,45 @@ function Ruler({ now, next }: { now: number; next: Reminder[] }) {
 	const range = axis(now);
 	const points = markers(range, next);
 	const lanes = [-100, -100];
-	const pos = range.position(now);
 	return (
-		<div className="panel ruler">
+		<div className="ruler">
 			<div className="axis">
-				{Array.from({ length: 37 }, (_, i) => i).map((i) => (
-					<span
-						key={i}
-						className={i % 6 === 0 ? "tick major" : "tick"}
-						style={{ left: `${(i / 36) * 100}%` }}
-					>
-						{i % 6 === 0 && <time>{clock(range.start + i * 10)}</time>}
-					</span>
-				))}
+				{Array.from({ length: 61 }, (_, i) => range.start + i * 6).map(
+					(tick, i) => (
+						<span
+							key={tick}
+							className={i % 10 ? "tick" : "tick major"}
+							style={{ left: `${(i / 60) * 100}%` }}
+						>
+							{i % 10 === 0 && <time>{clock(tick)}</time>}
+						</span>
+					),
+				)}
 				{points.map(({ pct, names, time }) => {
-					const center = Math.max(9, Math.min(91, pct));
-					const lane = lanes.findIndex((n) => center - n >= 19);
-					if (lane >= 0) lanes[lane] = center;
-					const text = names.join(" · ");
+					const id = next.find((e) => e.Trigger === time)?.ID;
+					const lane = lanes.findIndex((last) => pct - last >= 5);
+					if (lane >= 0) lanes[lane] = pct;
 					return (
 						<div
 							key={time}
 							className="mark"
-							title={`${clock(time)} ${text}`}
-							style={{ "--position": `${pct}%` } as CSSProperties}
+							data-event={id}
+							title={`${clock(time)} ${names.join(" · ")}`}
+							style={{ left: `${pct}%` }}
 						>
 							{lane >= 0 && (
-								<div
-									className="markerLabel"
-									style={{ bottom: 14 + lane * 34, left: `${center}%` }}
-								>
-									<span>
-										{names[0]}
-										{names.length > 1 && ` +${names.length - 1}`}
-									</span>
-									<time>{clock(time)}</time>
-								</div>
+								<span style={{ bottom: 13 + lane * 21 }}>
+									{names.length > 1 ? (
+										<b>{names.length}</b>
+									) : (
+										<EventIcon id={id ?? ""} />
+									)}
+								</span>
 							)}
 						</div>
 					);
 				})}
-				<div className="needle" style={{ left: `${pos}%` }}>
-					<time>{clock(now)}</time>
-				</div>
+				<div className="needle" style={{ left: `${range.position(now)}%` }} />
 			</div>
 		</div>
 	);
@@ -148,24 +144,6 @@ const slots: Record<string, number> = {
 	day: 7,
 	night: 8,
 };
-function Token({ id }: { id: string }) {
-	const slot = Object.hasOwn(slots, id) ? slots[id] : -1;
-	return (
-		<span className="token" aria-hidden="true">
-			{slot < 0 ? (
-				<EventIcon id={id} />
-			) : (
-				<span
-					className="tile"
-					style={{
-						backgroundPosition: `${(slot % 3) * 50}% ${Math.floor(slot / 3) * 50}%`,
-					}}
-				/>
-			)}
-		</span>
-	);
-}
-
 // Local display samples only. Never sent to the scheduler, audio or HUD.
 const example: Reminder[] = [
 	{ ID: "lotus", Name: "莲花", Trigger: 165, Target: 180, Lead: 15 },
@@ -180,7 +158,6 @@ export function Dashboard({
 	go,
 	config,
 }: Controls & { go: (page: number) => void; config?: Config }) {
-	const river = v.Prefs.Theme === "river";
 	const [showSample, setSample] = useState(false);
 	const available = waiting(v);
 	useEffect(() => {
@@ -191,7 +168,7 @@ export function Dashboard({
 	const next = preview ? example : (v.Next ?? []);
 	const first = next[0];
 	const idle = available && !preview;
-	const remaining = first && now !== null ? clock(first.Trigger - now) : "—:—";
+	const count = next.filter((e) => e.Trigger === first?.Trigger).length;
 	const ready =
 		v.Demo || (v.Setup === "配置正常" && v.Listener.startsWith("127."));
 	const events = next.slice(0, 3);
@@ -231,26 +208,25 @@ export function Dashboard({
 				</div>
 			)}
 			<div className="hero">
+				<div className="badge" data-event={first?.ID}>
+					{first ? <EventIcon id={first.ID} /> : <Bell />}
+				</div>
+				<div>
+					<small>下一条提醒</small>
+					<h1>
+						{first?.Name ?? (idle ? "等待比赛" : "暂无提醒")}
+						{count > 1 && ` 等 ${count} 项`}
+						{first && now !== null && (
+							<span>{remaining(first.Trigger - now)}</span>
+						)}
+					</h1>
+				</div>
 				<div className="clockFace">
-					<span>{preview ? "模拟时钟" : "比赛时钟"}</span>
+					<small>{preview ? "模拟时钟" : "比赛时间"}</small>
 					<strong>{clock(now)}</strong>
 				</div>
-				<div className="focusEvent">
-					<div>
-						<span>下一条提醒</span>
-						<b>
-							{!river && (first ? <EventIcon id={first.ID} /> : <Bell />)}
-							{first?.Name ?? (idle ? "等待比赛" : "暂无提醒")}
-						</b>
-					</div>
-					<div>
-						<span>距离提醒</span>
-						<strong>{remaining}</strong>
-					</div>
-				</div>
 			</div>
-			{!river &&
-				(!status || (idle && ready && v.Enabled > 0)) &&
+			{(!status || (idle && ready && v.Enabled > 0)) &&
 				(now !== null && (preview || !v.Blocked) ? (
 					<Ruler now={now} next={next} />
 				) : (
@@ -275,22 +251,22 @@ export function Dashboard({
 			)}
 			<div className="lower">
 				<section className="panel upcoming">
-					<h2>{idle ? "已启用的提醒" : "即将提醒"}</h2>
+					<h2>{idle ? "已启用的提醒" : "接下来"}</h2>
 					<div className="entries">
 						{(idle ? standby : events).map((e) => (
 							<div
 								className="entry"
 								key={"Trigger" in e ? `${e.ID}-${e.Target}-${e.Lead}` : e.ID}
 							>
-								{river ? <Token id={e.ID} /> : <EventIcon id={e.ID} />}
+								<span className="badge" data-event={e.ID}>
+									<EventIcon id={e.ID} />
+								</span>
 								<b>{e.Name}</b>
 								{"Trigger" in e ? (
 									<>
 										<time>{clock(e.Trigger)}</time>
-										{!river && now !== null && (
-											<small>
-												距离 <strong>{clock(e.Trigger - now)}</strong>
-											</small>
+										{now !== null && (
+											<small>{remaining(e.Trigger - now)}</small>
 										)}
 									</>
 								) : (
@@ -311,7 +287,6 @@ export function Dashboard({
 					)}
 				</section>
 				<section className="panel controls">
-					<h2>快捷控制</h2>
 					<Quick v={v} act={act} busy={busy} />
 				</section>
 			</div>

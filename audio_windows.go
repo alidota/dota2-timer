@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
+	"timer/internal/reminder"
 	"timer/internal/voicepack"
 	"unsafe"
 )
@@ -15,7 +17,24 @@ func (d *Desktop) enableAudio(dir string) {
 	if sound.Find() != nil {
 		return
 	}
-	d.audio.Duration = voicepack.Preview
+	d.audio.Duration = func(e reminder.Event) time.Duration {
+		length := voicepack.Preview(e)
+		if length > 0 && d.v.Prefs.Tone {
+			return 120 * time.Millisecond
+		}
+		return length
+	}
+	load := func(id string) []byte {
+		if len(bundledVoice) > 0 {
+			return []byte(bundledVoice[id])
+		}
+		path := filepath.Join(dir, id+".wav")
+		if stat, err := os.Stat(path); err != nil || !stat.Mode().IsRegular() || stat.Size() > 2<<20 {
+			return nil
+		}
+		raw, _ := os.ReadFile(path)
+		return raw
+	}
 	// Keep asynchronous playback pinned until PlaySoundW has stopped it.
 	var pin runtime.Pinner
 	d.audio.Output = func(resource string) bool {
@@ -24,28 +43,23 @@ func (d *Desktop) enableAudio(dir string) {
 		if resource == "" {
 			return true
 		}
-		combined := resource == voicepack.Combined
-		if combined || resource == "wisdom.prepare" {
-			resource = "wisdom.execute"
-		}
-		var raw []byte
+		var clip []byte
+		volume := d.v.Prefs.Volume
 		switch {
-		case d.v.Prefs.Tone || resource == "rune.water.prepare" || resource == "rune.power.prepare":
-			raw = voicepack.Beep()
-		case len(bundledVoice) > 0:
-			raw = []byte(bundledVoice[resource])
-		default:
-			path := filepath.Join(dir, resource+".wav")
-			if stat, err := os.Stat(path); err != nil || !stat.Mode().IsRegular() || stat.Size() > 2<<20 {
-				return false
+		case d.v.Prefs.Tone:
+			clip = voicepack.Adjust(voicepack.Beep(), volume)
+		case resource == voicepack.Combined:
+			clip = voicepack.Join(load("rune.power.prepare"), load("wisdom.execute"), volume)
+			if len(clip) == 0 {
+				clip = voicepack.Join(voicepack.Beep(), load("wisdom.execute"), volume)
 			}
-			raw, _ = os.ReadFile(path)
+		default:
+			id := voicepack.Recording(resource)
+			clip = voicepack.Adjust(load(id), volume)
+			if len(clip) == 0 && (id == "rune.water.prepare" || id == "rune.power.prepare") {
+				clip = voicepack.Adjust(voicepack.Beep(), volume)
+			}
 		}
-		adjust := voicepack.Adjust
-		if combined && !d.v.Prefs.Tone {
-			adjust = voicepack.WithCue
-		}
-		clip := adjust(raw, d.v.Prefs.Volume)
 		if len(clip) == 0 {
 			return false
 		}

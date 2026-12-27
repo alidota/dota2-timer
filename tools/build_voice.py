@@ -1,4 +1,5 @@
 """Build a local Windows audition EXE without staging recordings in Git."""
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -9,7 +10,9 @@ import wave
 import struct
 
 ROOT = Path(__file__).resolve().parents[1]
-CLIPS = {"lotus.prepare": 3, "wisdom.execute": 6, "tormentor.execute": 6, "pull.execute": 6}
+CLIPS = {"lotus.prepare": 3, "wisdom.execute": 6, "tormentor.execute": 6, "pull.execute": 6,
+         "rune.power.prepare": 6, "rune.water.prepare": 6,
+         "day.execute": 6, "night.execute": 6}
 
 
 def write_pcm(source, dest, seconds):
@@ -40,7 +43,7 @@ def write_pcm(source, dest, seconds):
         wav.writeframes(pcm)
 
 
-def build(source):
+def build(source, additions):
     if os.environ.get("CI"):
         sys.exit("Private voice builds are local only")
     with tempfile.TemporaryDirectory() as tmp:
@@ -60,7 +63,14 @@ def build(source):
         for name, seconds in CLIPS.items():
             filename = name + ".wav"
             dest = stage / "voice" / filename
-            write_pcm(source / filename, dest, seconds)
+            src = source / filename
+            if name in additions:
+                src = stage / filename
+                result = subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16@24000",
+                                         "-c", "1", additions[name], src], capture_output=True)
+                if result.returncode:
+                    sys.exit(f"Conversion failed: {name}")
+            write_pcm(src, dest, seconds)
         env = dict(os.environ, GOOS="windows", GOARCH="amd64", CGO_ENABLED="0",
                    GOCACHE=str(stage / "cache"), GOWORK="off")
         exe = stage / "DotaTimer-Voice.exe"
@@ -70,9 +80,20 @@ def build(source):
         for name in CLIPS:
             if (stage / "voice" / (name + ".wav")).read_bytes() not in data:
                 sys.exit(f"Missing embedded clip: {name}")
+        for name in ("mono-regular.woff2", "ui-light.woff2", "JetBrainsMono-LICENSE.txt",
+                     "Sarasa-LICENSE.txt"):
+            font = ROOT / "frontend/public/fonts" / name
+            if font.read_bytes() not in data:
+                sys.exit(f"Missing embedded font resource: {name}")
         (ROOT / "bin").mkdir(exist_ok=True)
-        shutil.copyfile(exe, ROOT / "bin" / exe.name)
+        output = ROOT / "bin" / exe.name
+        shutil.copyfile(exe, output)
+        output.with_suffix(".exe.sha256").write_text(
+            f"{hashlib.sha256(data).hexdigest()}  {exe.name}\n", encoding="ascii")
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]))
+    if len(sys.argv) not in (2, 6):
+        sys.exit("Expected WAV directory and optionally four audio files: power water day night")
+    build(Path(sys.argv[1]), dict(zip(("rune.power.prepare", "rune.water.prepare",
+                                      "day.execute", "night.execute"), sys.argv[2:])))

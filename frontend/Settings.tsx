@@ -1,11 +1,4 @@
-import {
-	ArrowRight,
-	Check,
-	Hourglass,
-	Play,
-	Square,
-	Timer,
-} from "lucide-react";
+import { ArrowRight, Check, Moon, Play, Square, Sun } from "lucide-react";
 import { type Controls, Switch } from "./Dashboard";
 import { Overlay } from "./Overlay";
 
@@ -21,8 +14,8 @@ export function ThemeChoice({ v, act, busy }: Controls) {
 					disabled={busy}
 					onClick={() => act("theme", id)}
 				>
-					{id === "jade" ? <Timer /> : <Hourglass />}
-					{id === "jade" ? "翡翠时间轴" : "河道交锋"}
+					{id === "jade" ? <Sun /> : <Moon />}
+					{id === "jade" ? "浅色" : "深色"}
 					{id === v.Prefs.Theme && <Check />}
 				</button>
 			))}
@@ -88,7 +81,7 @@ export function AudioSettings({ v, act, busy }: Controls) {
 		<section>
 			<h1>语音设置</h1>
 			{v.HasVoice && (
-				<p>圣水符和强化符提前提醒使用短提示音。暂停仅本次有效，静音会保存。</p>
+				<p>昼夜切换需在提醒设置中启用。暂停仅本次有效，静音会保存。</p>
 			)}
 			<div className="setting">
 				语音播报
@@ -148,7 +141,10 @@ export function AudioSettings({ v, act, busy }: Controls) {
 					</div>
 					<div className="auditionList">
 						{Object.entries({
-							"rune.water.prepare": "圣水符 / 强化符 · 提示音",
+							"rune.water.prepare": "圣水符",
+							"rune.power.prepare": "强化符（功能符）",
+							"day.execute": "常规天亮",
+							"night.execute": "常规入夜",
 							"lotus.prepare": "莲花 · 提前 15 秒",
 							"wisdom.execute": "经验符 · 提前提醒",
 							"tormentor.execute": "魔方 · 到点",

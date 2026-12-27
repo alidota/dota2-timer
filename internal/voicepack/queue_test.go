@@ -99,11 +99,28 @@ func TestCoincidentRune(t *testing.T) {
 	w.Lead, r.Lead = 30, 30
 	var q Queue
 	got := q.Step(0, 0, []reminder.Event{r, w}, Preview)
-	if got == nil || got.Resource != Combined || q.CombinedCount != 1 || len(q.pending) != 0 {
+	if got == nil || got.Resource != Combined || q.busyUntil != 12*time.Second || q.CombinedCount != 1 || len(q.pending) != 0 {
 		t.Fatal(got, q)
 	}
-	clip := WithCue(Beep(), 100)
+	clip := Join(Beep(), Beep(), 100)
 	if len(clip) != 44+2*5760 || len(Adjust(clip, 50)) == 0 {
 		t.Fatal("invalid combined audio")
+	}
+}
+
+func TestNewVoiceResources(t *testing.T) {
+	for _, id := range []string{"rune.water", "rune.power", "day", "night"} {
+		e := event(id+".execute", 1, 2)
+		if Preview(e) != 6*time.Second {
+			t.Fatal(id)
+		}
+		e.Resource = id + ".prepare"
+		e.Lead = 20
+		if Preview(e) != 6*time.Second {
+			t.Fatal(id)
+		}
+	}
+	if Join(Beep(), nil, 100) != nil {
+		t.Fatal("invalid second clip")
 	}
 }

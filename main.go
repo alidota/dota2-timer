@@ -11,7 +11,7 @@ import (
 	"runtime"
 )
 
-const version = "0.1.15"
+const version = "0.1.16-dev"
 
 //go:generate go run ./tools/appicon
 //go:generate go run github.com/tc-hib/go-winres@v0.3.3 make --in tools/appicon/winres.json --arch amd64
@@ -63,7 +63,7 @@ func main() {
 			return app.Autostart.Disable()
 		}
 	}
-	w = app.Window.NewWithOptions(application.WebviewWindowOptions{Title: "Dota Timer · " + version, Width: 1060, Height: 800, MinWidth: 720, MinHeight: 600, URL: "/"})
+	w = app.Window.NewWithOptions(application.WebviewWindowOptions{Title: "Dota Timer · " + version, Width: 840, Height: 665, MinWidth: 720, MinHeight: 600, URL: "/"})
 	close(ready)
 	w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		e.Cancel()

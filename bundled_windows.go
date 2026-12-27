@@ -2,26 +2,27 @@
 
 package main
 
-import _ "embed"
-
-// The private build stages only these four files outside the checkout.
-// Static strings keep PlaySoundW's asynchronous buffers alive for the process.
-var (
-	//go:embed voice/lotus.prepare.wav
-	lotus string
-	//go:embed voice/wisdom.execute.wav
-	wisdom string
-	//go:embed voice/tormentor.execute.wav
-	tormentor string
-	//go:embed voice/pull.execute.wav
-	pull string
+import (
+	"embed"
+	"strings"
 )
 
+// The private build stages only the allowlisted WAV files.
+//
+//go:embed voice/*.wav
+var recordings embed.FS
+
 func init() {
-	bundledVoice = map[string]string{
-		"lotus.prepare":     lotus,
-		"wisdom.execute":    wisdom,
-		"tormentor.execute": tormentor,
-		"pull.execute":      pull,
+	bundledVoice = make(map[string]string)
+	files, err := recordings.ReadDir("voice")
+	if err != nil {
+		panic(err)
+	}
+	for _, file := range files {
+		data, err := recordings.ReadFile("voice/" + file.Name())
+		if err != nil {
+			panic(err)
+		}
+		bundledVoice[strings.TrimSuffix(file.Name(), ".wav")] = string(data)
 	}
 }

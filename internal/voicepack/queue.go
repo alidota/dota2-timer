@@ -8,13 +8,30 @@ import (
 
 const Combined = "wisdom.with-rune"
 
+// Recording maps scheduled resources to the private pack's stable filenames.
+func Recording(id string) string {
+	switch id {
+	case "wisdom.prepare":
+		return "wisdom.execute"
+	case "rune.water.execute":
+		return "rune.water.prepare"
+	case "rune.power.execute":
+		return "rune.power.prepare"
+	case "day.prepare":
+		return "day.execute"
+	case "night.prepare":
+		return "night.execute"
+	}
+	return id
+}
+
 // Preview includes tail silence in the reserved playback time.
 func Preview(e reminder.Event) time.Duration {
 	switch {
 	case e.Resource == "wisdom.prepare" && e.Lead > 0:
 		return 6 * time.Second
-	case (e.Resource == "rune.water.prepare" || e.Resource == "rune.power.prepare") && e.Lead > 0:
-		return 120 * time.Millisecond
+	case Recording(e.Resource) == "rune.water.prepare" || Recording(e.Resource) == "rune.power.prepare" || Recording(e.Resource) == "day.execute" || Recording(e.Resource) == "night.execute":
+		return 6 * time.Second
 	case e.Resource == "lotus.prepare" && e.Lead == 15:
 		return 3 * time.Second
 	case (e.Resource == "wisdom.execute" || e.Resource == "tormentor.execute" || e.Resource == "pull.execute") && e.Lead == 0:
@@ -67,7 +84,7 @@ func (q *Queue) Step(now time.Duration, clock int, due []reminder.Event, duratio
 				q.pending = slices.Delete(q.pending, i, i+1)
 				q.CombinedCount++
 				e.Resource = Combined
-				q.busyUntil += 120 * time.Millisecond
+				q.busyUntil += duration(r)
 				break
 			}
 		}

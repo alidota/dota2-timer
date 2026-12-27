@@ -105,3 +105,11 @@ test("overlay only moves while held and releases on cancellation", async (t) => 
 		assert.equal(moves, before + 1);
 	}
 });
+
+import { remaining } from "./clock.ts";
+
+test("remaining time uses trigger, including under a minute", () => {
+	assert.equal(remaining(70), "1 分 10 秒后");
+	assert.equal(remaining(10), "10 秒后");
+	assert.equal(remaining(0), "现在");
+});
