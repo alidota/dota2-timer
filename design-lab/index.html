@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh-CN">
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Dota Timer · 交互预览</title>
+	<style>
+	* {
+		box-sizing: border-box;
+	}
+	body {
+		--bg: #e9edf2;
+		--paper: #fff;
+		--ink: #232935;
+		--sub: #687486;
+		--line: #e9ebef;
+		--soft: #f7f8fa;
+		--accent: #008775;
+		--tick: #bac3cb;
+		margin: 0;
+		background: var(--bg);
+		color: var(--ink);
+		font:
+			14px / 1.45 "Inter",
+			"Segoe UI",
+			"PingFang SC",
+			"Microsoft YaHei UI",
+			sans-serif;
+		font-variant-numeric: tabular-nums;
+		display: grid;
+		place-content: center;
+		min-height: 100dvh;
+		padding: 18px 0;
+	}
+	body.dark {
+		color-scheme: dark;
+		--bg: #111317;
+		--paper: #202329;
+		--soft: #262930;
+		--ink: #f0f2f5;
+		--sub: #adb5c2;
+		--line: #353942;
+		--tick: #626c7a;
+		--accent: #5bdebf;
+	}
+	main {
+		width: min(700px, 96vw);
+		background: var(--paper);
+		border-radius: 19px;
+		box-shadow:
+			0 22px 55px -20px #10182c38,
+			0 3px 9px #10182c0d,
+			0 0 0 1px #8882;
+		overflow: hidden;
+		position: relative;
+	}
+	header,
+	footer,
+	nav,
+	button,
+	.flex,
+	.event {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	header,
+	footer {
+		padding: 13px 22px;
+	}
+	header {
+		border-bottom: 1px solid var(--line);
+	}
+	button,
+	select {
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+		background: none;
+		border: none;
+		padding: 6px 8px;
+		border-radius: 7px;
+	}
+	button:hover,
+	select:hover {
+		background: #8993a51d;
+	}
+	svg {
+		width: 17px;
+		height: 17px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.7;
+		stroke-linejoin: round;
+		stroke-linecap: round;
+		flex: none;
+	}
+	.push {
+		margin-left: auto;
+	}
+	#state {
+		font-size: 12px;
+		color: var(--sub);
+	}
+	#state:before {
+		content: "";
+		display: inline-block;
+		background: var(--accent);
+		width: 7px;
+		height: 7px;
+		border-radius: 100%;
+		margin-right: 7px;
+	}
+	#state.off:before {
+		background: #d49a50;
+	}
+	section {
+		padding: 25px 30px 12px;
+	}
+	small,
+	nav,
+	footer {
+		font-size: 13px;
+		color: var(--sub);
+	}
+	h1 {
+		margin: 3px 0;
+		font-size: 23px;
+		font-weight: 550;
+		letter-spacing: -0.4px;
+	}
+	#time {
+		font-size: 28px;
+		letter-spacing: -0.8px;
+		font-weight: 450;
+	}
+	#eta {
+		color: var(--accent);
+		margin-left: 12px;
+		font-size: 20px;
+		font-weight: 500;
+	}
+	.badge {
+		width: 34px;
+		height: 34px;
+		display: grid;
+		place-items: center;
+		border-radius: 11px;
+		background: color-mix(in srgb, currentColor 10%, transparent);
+	}
+	.badge svg {
+		width: 21px;
+		height: 21px;
+	}
+	#hero .badge {
+		width: 52px;
+		height: 52px;
+		border-radius: 16px;
+	}
+	#hero svg {
+		width: 35px;
+		height: 35px;
+	}
+	#hero {
+		gap: 15px;
+	}
+	#track {
+		position: relative;
+		margin: 16px 14px 20px;
+		height: 86px;
+		cursor: ew-resize;
+		touch-action: none;
+	}
+	#track:before {
+		content: "";
+		position: absolute;
+		top: 48px;
+		left: 0;
+		right: 0;
+		height: 1px;
+		background: var(--tick);
+	}
+	.tick,
+	.node,
+	#needle {
+		position: absolute;
+		transform: translateX(-50%);
+	}
+	.tick {
+		top: 44px;
+		width: 1px;
+		height: 9px;
+		background: var(--tick);
+	}
+	.tick span {
+		position: absolute;
+		left: 50%;
+		transform: translateX(-50%);
+		top: 23px;
+		font-size: 11px;
+		color: var(--sub);
+	}
+	.major {
+		top: 40px;
+		height: 17px;
+	}
+	.node {
+		top: 2px;
+		display: grid;
+		gap: 3px;
+		justify-items: center;
+		padding: 4px;
+	}
+	.node:after {
+		content: "";
+		width: 5px;
+		height: 5px;
+		background: currentColor;
+		border-radius: 50%;
+	}
+	#needle {
+		top: 22px;
+		height: 40px;
+		width: 2px;
+		background: var(--accent);
+		pointer-events: none;
+	}
+	#needle:before {
+		content: "";
+		position: absolute;
+		top: -1px;
+		left: -4px;
+		border: 5px solid transparent;
+		border-top: 7px solid var(--accent);
+	}
+	h2 {
+		font-size: 13px;
+		color: var(--sub);
+		font-weight: 500;
+		border-top: 1px solid var(--line);
+		padding-top: 16px;
+		margin: 0 0 4px;
+	}
+	.event {
+		width: 100%;
+		padding: 8px 0;
+		gap: 13px;
+		text-align: left;
+		font-size: 15px;
+		font-weight: 500;
+	}
+	.event time {
+		margin-left: auto;
+		color: var(--sub);
+		font-size: 13px;
+		font-weight: 400;
+	}
+	.event em {
+		width: 100px;
+		text-align: right;
+		font-style: normal;
+		font-size: 14px;
+	}
+	.event:first-child em {
+		color: var(--accent);
+	}
+	#list {
+		min-height: 150px;
+	}
+	footer {
+		background: var(--soft);
+		border-top: 1px solid var(--line);
+		padding: 10px 20px;
+		gap: 14px;
+	}
+	.switch:after {
+		content: "";
+		width: 27px;
+		height: 16px;
+		border-radius: 10px;
+		background: radial-gradient(circle at 8px, #fff 5px, transparent 6px)
+			#969da8;
+	}
+	.switch[aria-pressed="true"]:after {
+		background: radial-gradient(circle at 19px, #fff 5px, transparent 6px)
+			#15aa90;
+	}
+	nav {
+		justify-content: center;
+		margin-top: 17px;
+		gap: 5px;
+		flex-wrap: wrap;
+	}
+	input {
+		accent-color: var(--accent);
+		width: clamp(80px, 22vw, 200px);
+	}
+	aside {
+		position: absolute;
+		right: 18px;
+		top: 52%;
+		background: #101622b8;
+		backdrop-filter: blur(7px);
+		color: white;
+		width: 220px;
+		border-radius: 10px;
+		padding: 6px 10px;
+		touch-action: none;
+		cursor: move;
+		font-size: 13px;
+	}
+	aside strong {
+		color: #ffd482;
+	}
+	aside button {
+		padding: 4px;
+	}
+	@media (max-width: 550px) {
+		section {
+			padding: 18px 14px 8px;
+		}
+		header,
+		footer {
+			padding: 10px;
+			gap: 2px;
+		}
+		footer button {
+			font-size: 12px;
+			gap: 4px;
+			padding: 6px 3px;
+		}
+		footer svg,
+		#hero .badge {
+			display: none;
+		}
+		h1,
+		#eta,
+		#time {
+			font-size: 17px;
+		}
+		#eta {
+			margin-left: 6px;
+		}
+		.event em {
+			width: 80px;
+		}
+		.event {
+			gap: 7px;
+		}
+		#track {
+			margin-inline: 16px;
+		}
+	}
+
+	.node b {
+		background: var(--ink);
+		color: var(--paper);
+		border-radius: 50%;
+		font: 600 11px / 17px system-ui;
+		width: 17px;
+	}
+	.event {
+		font-weight: 400;
+	}
+	@media (max-width: 550px) {
+		#eta {
+			display: block;
+			margin: 0;
+			font-size: 14px;
+		}
+		.tick span {
+			font-size: 10px;
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		#hero > div,
+		.event {
+			animation: enter 0.24s ease-out;
+		}
+		@keyframes enter {
+			from {
+				opacity: 0.3;
+				transform: translateY(3px);
+			}
+		}
+	}
+	</style>
+	<main>
+		<header>
+			<svg
+				style="width: 26px; height: 26px; color: var(--accent);"
+				viewBox="0 0 24 24"
+			>
+				<path d="M10 2h4M18 6l2-2M12 6a8 8 0 1 0 7.8 6M12 14l5-6" />
+				<circle cx="12" cy="14" r="1" />
+			</svg><b style="font-size: 16px; letter-spacing: -0.4px;">Dota Timer</b
+			><span class="push" id="state"></span
+			><button id="theme" title="切换深浅色"></button>
+		</header>
+		<section>
+			<div class="flex">
+				<div class="flex" id="hero"></div>
+				<div class="push" style="text-align: right;">
+					<small>比赛时间</small>
+					<div id="time"></div>
+				</div>
+			</div>
+			<div id="track" title="拖动时间轴调整比赛时间"></div>
+			<h2>接下来</h2>
+			<div id="list"></div>
+		</section>
+		<footer>
+			<button class="switch" id="voice" aria-pressed="true">语音播报</button
+			><button class="switch" id="overlay" aria-pressed="true">游戏浮窗</button
+			><button class="push" id="preview">预览浮窗</button>
+		</footer>
+		<aside hidden>
+			<div class="flex">
+				<span id="hud"></span><strong class="push" id="left"></strong>
+			</div>
+			<div class="flex">
+				⠿<button class="push" id="pauseHud" title="暂停或继续"></button
+				><button id="mute" title="切换语音"></button
+				><button id="closeHud" title="关闭预览">×</button>
+			</div>
+		</aside>
+	</main>
+	<nav>
+		模拟<select id="mode" aria-label="比赛状态">
+			<option>比赛中</option>
+			<option>比赛暂停</option>
+			<option>观战</option>
+			<option>等待比赛</option>
+			<option>已断开</option>
+		</select><button id="play"></button><input
+			type="range"
+			min="180"
+			max="720"
+			value="342"
+			aria-label="模拟时间"
+		><button id="reset" title="回到 05:42">重置</button
+		><select id="speed" aria-label="倍速">
+			<option value="1">1×</option>
+			<option value="5">5×</option>
+			<option value="15">15×</option>
+		</select>
+	</nav>
+	<script>
+	const $ = (s) => document.querySelector(s);
+	const svg = (d) =>
+		'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
+	const sound = "M3 9v6h4l5 4V5L7 9H3M16 9q3 3 0 6M19 6q6 6 0 12";
+	$("#voice").insertAdjacentHTML("afterbegin", svg(sound));
+	$("#overlay").insertAdjacentHTML(
+		"afterbegin",
+		svg("M3 4h18v16H3zM3 9h18M9 9v11"),
+	);
+	$("#preview").insertAdjacentHTML("beforeend", svg("M6 18 18 6M7 6h11v11"));
+	const kinds = [
+		[
+			"强化神符",
+			"#199c95",
+			"M12 2 4 11l8 11 8-11zM4 11h16M12 2l-3 9 3 11 3-11z",
+		],
+		[
+			"智慧符",
+			"#9971d8",
+			"M12 7Q7 4 2 5v14q5-1 10 2 5-3 10-2V5q-5-1-10 2v14M6 9l3 1M6 13l3 1",
+		],
+		[
+			"莲花",
+			"#d7778c",
+			"M12 19Q4 13 12 3q8 10 0 16ZM8 10 2 8q0 12 10 11 10 1 10-11l-6 2",
+		],
+		[
+			"赏金神符",
+			"#cb902a",
+			"M5 9a7 7 0 1 0 14 0 7 7 0 1 0-14 0M4 14q8 13 16 0M12 6l3 3-3 3-3-3z",
+		],
+	];
+	const events = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+		.flatMap((i) => [
+			[120 * i, 0],
+			[420 * i, 1],
+			[180 * i + 30, 2],
+			[180 * i, 3],
+		])
+		.sort((a, b) => a[0] - b[0]);
+	const fmt = (t) =>
+		[Math.floor(t / 60), t % 60]
+			.map((x) => String(x).padStart(2, "0"))
+			.join(":");
+	const eta = (t) =>
+		(t >= 60 ? Math.floor(t / 60) + " 分 " : "") + (t % 60) + " 秒后";
+	const badge = (k) =>
+		'<span class="badge" style="color:' + k[1] + '">' + svg(k[2]) + "</span>";
+	let pos = 342,
+		run = true,
+		last = performance.now(),
+		key = "",
+		start = 0;
+	const slider = $("input"),
+		mode = $("#mode"),
+		box = $("aside"),
+		track = $("#track");
+	function render() {
+		const t = Math.floor(pos),
+			m = mode.selectedIndex,
+			active = m < 2;
+		slider.value = t;
+		$("#time").textContent = m < 3 ? fmt(t) : "—:—";
+		$("#state").textContent = [
+			"提醒正常",
+			"比赛暂停",
+			"观战中",
+			"等待比赛",
+			"连接断开",
+		][m];
+		$("#state").classList.toggle("off", m !== 0);
+		const next = events.filter((e) => e[0] > t),
+			[target, id] = next[0],
+			k = kinds[id];
+		const fresh = [target, id, m, Math.floor(t / 60)].join();
+		if (key !== fresh) {
+			key = fresh;
+			$("#hero").innerHTML = active
+				? badge(k) +
+					"<div><small>下一条提醒</small><h1>" +
+					k[0] +
+					(next[1][0] === target ? " 等 2 项" : "") +
+					'<span id="eta"></span></h1></div>'
+				: "<div><small>提醒未生效</small><h1>" + mode.value + "</h1></div>";
+			$("#list").innerHTML = active
+				? next
+						.slice(0, 3)
+						.map(
+							([s, i]) =>
+								'<div class="event">' +
+								badge(kinds[i]) +
+								kinds[i][0] +
+								"<time>" +
+								fmt(s) +
+								"</time><em></em></div>",
+						)
+						.join("")
+				: [
+						"",
+						"",
+						"进入玩家视角后恢复提醒。",
+						"等待接收比赛时钟。",
+						"请检查游戏连接。",
+					][m];
+			start = (Math.floor(t / 60) - 2) * 60;
+			track.innerHTML =
+				Array.from(
+					{ length: 61 },
+					(_, i) =>
+						'<div class="tick ' +
+						(i % 10 ? "" : "major") +
+						'" style="left:' +
+						(i / 60) * 100 +
+						'%">' +
+						(i % 10 ? "" : "<span>" + fmt(start + i * 6) + "</span>") +
+						"</div>",
+				).join("") + '<div id="needle"></div>';
+			track.style.visibility = m >= 3 ? "hidden" : "visible";
+			track.style.opacity = active ? 1 : 0.3;
+			if (active)
+				for (const s of new Set(
+					next.map(([s]) => s).filter((s) => s <= start + 360),
+				)) {
+					const group = next.filter(([at]) => at === s).map(([, i]) => i);
+					const i = group[0];
+					const node = document.createElement("button");
+					node.className = "node";
+					node.style.left = (s - start) / 3.6 + "%";
+					node.style.color = kinds[i][1];
+					node.title =
+						group.map((i) => kinds[i][0]).join("、") + " · 跳到触发前 5 秒";
+					node.innerHTML =
+						group.length > 1 ? "<b>" + group.length + "</b>" : svg(kinds[i][2]);
+					node.onclick = () => seek(s - 5);
+					node.disabled = s > 725;
+					track.append(node);
+				}
+		}
+		if (active) {
+			$("#eta").textContent = eta(target - t);
+			document
+				.querySelectorAll("em")
+				.forEach((el, i) => (el.textContent = eta(next[i][0] - t)));
+		}
+		$("#needle").style.left = (pos - start) / 3.6 + "%";
+		$("#hud").textContent = active ? k[0] : "强化神符 · 示例";
+		$("#left").textContent = active ? eta(target - t) : "18 秒后";
+	}
+	function seek(t) {
+		pos = Math.max(180, Math.min(720, t));
+		render();
+	}
+	function controls() {
+		const playing = run && !mode.selectedIndex;
+		for (const b of [$("#play"), $("#pauseHud")]) {
+			b.innerHTML = svg(playing ? "M8 5v14M16 5v14" : "M6 4v16l13-8z");
+			b.title = playing ? "暂停模拟" : "继续模拟";
+		}
+		render();
+	}
+	$("#play").onclick = $("#pauseHud").onclick = () => {
+		run = mode.selectedIndex ? true : !run;
+		mode.selectedIndex = 0;
+		controls();
+	};
+	mode.onchange = controls;
+	slider.oninput = () => seek(+slider.value);
+	$("#reset").onclick = () => {
+		mode.selectedIndex = 0;
+		seek(342);
+		controls();
+	};
+	function theme() {
+		$("#theme").innerHTML = svg(
+			document.body.classList.contains("dark")
+				? "M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
+				: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z",
+		);
+	}
+	$("#theme").onclick = () => {
+		document.body.classList.toggle("dark");
+		theme();
+	};
+	function switches() {
+		$("#mute").innerHTML = svg(
+			$("#voice").ariaPressed === "true"
+				? sound
+				: "M3 9v6h4l5 4V5L7 9H3M16 9l6 6m0-6-6 6",
+		);
+		$("#preview").textContent = box.hidden ? "预览浮窗 ↗" : "结束预览";
+	}
+	for (const b of document.querySelectorAll(".switch"))
+		b.onclick = () => {
+			b.ariaPressed = String(b.ariaPressed !== "true");
+			if (b.id === "overlay") box.hidden = b.ariaPressed === "false";
+			switches();
+		};
+	$("#mute").onclick = () => $("#voice").click();
+	$("#preview").onclick = $("#closeHud").onclick = () => {
+		box.hidden = !box.hidden;
+		switches();
+	};
+	function drag(el, begin) {
+		el.onpointerdown = (e) => {
+			if (e.target.closest("button") || e.button) return;
+			el.setPointerCapture(e.pointerId);
+			const move = begin(e);
+			el.onpointermove = move;
+			el.onlostpointercapture = () => (el.onpointermove = null);
+			move(e);
+		};
+	}
+	drag(track, () => {
+		const rect = track.getBoundingClientRect(),
+			base = start;
+		return (e) =>
+			seek(Math.round(base + (360 * (e.clientX - rect.left)) / rect.width));
+	});
+	drag(box, (e) => {
+		const dx = box.offsetLeft - e.clientX,
+			dy = box.offsetTop - e.clientY;
+		return (p) => {
+			box.style.left =
+				Math.max(
+					0,
+					Math.min(
+						box.parentElement.clientWidth - box.offsetWidth,
+						p.clientX + dx,
+					),
+				) + "px";
+			box.style.top =
+				Math.max(
+					0,
+					Math.min(
+						box.parentElement.clientHeight - box.offsetHeight,
+						p.clientY + dy,
+					),
+				) + "px";
+		};
+	});
+	theme();
+	controls();
+	switches();
+	setInterval(() => {
+		const now = performance.now(),
+			dt = (now - last) / 1000;
+		last = now;
+		if (run && !mode.selectedIndex && !document.hidden) {
+			pos += dt * Number($("#speed").value);
+			if (pos > 720) pos = 180;
+			render();
+		}
+	}, 200);
+	</script>
+</html>
