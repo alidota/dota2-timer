@@ -19,12 +19,11 @@
 		margin: 0;
 		background: var(--bg);
 		color: var(--ink);
+		--code-first: "JetBrains Mono", Consolas, Menlo, "Courier New";
+		--cn: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
 		font:
-			14px / 1.45 "Inter",
-			"Segoe UI",
-			"PingFang SC",
-			"Microsoft YaHei UI",
-			sans-serif;
+			14px / 1.45 var(--code-first),
+			var(--cn);
 		font-variant-numeric: tabular-nums;
 		display: grid;
 		place-content: center;
@@ -45,10 +44,9 @@
 	main {
 		width: min(700px, 96vw);
 		background: var(--paper);
-		border-radius: 19px;
+		border-radius: 10px;
 		box-shadow:
-			0 22px 55px -20px #10182c38,
-			0 3px 9px #10182c0d,
+			0 4px 14px -5px #10182c19,
 			0 0 0 1px #8882;
 		overflow: hidden;
 		position: relative;
@@ -125,26 +123,26 @@
 	h1 {
 		margin: 3px 0;
 		font-size: 23px;
-		font-weight: 550;
+		font-weight: 300;
 		letter-spacing: -0.4px;
 	}
 	#time {
-		font-size: 28px;
+		font-size: 26px;
 		letter-spacing: -0.8px;
-		font-weight: 450;
+		font-weight: 400;
 	}
 	#eta {
 		color: var(--accent);
 		margin-left: 12px;
-		font-size: 20px;
-		font-weight: 500;
+		font-size: 18px;
+		font-weight: 300;
 	}
 	.badge {
 		width: 34px;
 		height: 34px;
 		display: grid;
 		place-items: center;
-		border-radius: 11px;
+		border-radius: 6px;
 		background: color-mix(in srgb, currentColor 10%, transparent);
 	}
 	.badge svg {
@@ -154,7 +152,7 @@
 	#hero .badge {
 		width: 52px;
 		height: 52px;
-		border-radius: 16px;
+		border-radius: 9px;
 	}
 	#hero svg {
 		width: 35px;
@@ -235,7 +233,7 @@
 	h2 {
 		font-size: 13px;
 		color: var(--sub);
-		font-weight: 500;
+		font-weight: 400;
 		border-top: 1px solid var(--line);
 		padding-top: 16px;
 		margin: 0 0 4px;
@@ -246,7 +244,7 @@
 		gap: 13px;
 		text-align: left;
 		font-size: 15px;
-		font-weight: 500;
+		font-weight: 300;
 	}
 	.event time {
 		margin-left: auto;
@@ -255,7 +253,7 @@
 		font-weight: 400;
 	}
 	.event em {
-		width: 100px;
+		width: 112px;
 		text-align: right;
 		font-style: normal;
 		font-size: 14px;
@@ -355,11 +353,8 @@
 		background: var(--ink);
 		color: var(--paper);
 		border-radius: 50%;
-		font: 600 11px / 17px system-ui;
+		font: 400 11px / 17px var(--code-first);
 		width: 17px;
-	}
-	.event {
-		font-weight: 400;
 	}
 	@media (max-width: 550px) {
 		#eta {
@@ -383,6 +378,32 @@
 			}
 		}
 	}
+
+	body[data-face="regular"] :is(h1, .event) {
+		font-weight: 400;
+	}
+	body[data-face="kai"] :is(h1, .event) {
+		font-family: var(--code-first), PreviewKai, var(--cn);
+		font-weight: 400;
+	}
+	#eta,
+	.event em {
+		font-family: var(--code-first), var(--cn);
+	}
+	.event em {
+		font-weight: 400;
+	}
+	@media (max-width: 550px) {
+		#eta {
+			font-size: 14px;
+		}
+		#time {
+			font-size: 19px;
+		}
+		.event em {
+			width: 94px;
+		}
+	}
 	</style>
 	<main>
 		<header>
@@ -392,7 +413,9 @@
 			>
 				<path d="M10 2h4M18 6l2-2M12 6a8 8 0 1 0 7.8 6M12 14l5-6" />
 				<circle cx="12" cy="14" r="1" />
-			</svg><b style="font-size: 16px; letter-spacing: -0.4px;">Dota Timer</b
+			</svg><b
+				style="font-size: 15px; font-weight: 400; letter-spacing: -0.6px;"
+				>Dota Timer</b
 			><span class="push" id="state"></span
 			><button id="theme" title="切换深浅色"></button>
 		</header>
@@ -443,9 +466,41 @@
 			<option value="5">5×</option>
 			<option value="15">15×</option>
 		</select>
+		<select id="face" aria-label="中文字体对比">
+			<option value="light">细黑</option>
+			<option value="regular">常规黑体</option>
+			<option disabled value="kai">楷体未安装</option>
+		</select>
 	</nav>
 	<script>
 	const $ = (s) => document.querySelector(s);
+	const face = $("#face");
+	face.onchange = () => {
+		document.body.dataset.face = face.value;
+	};
+	async function findKai() {
+		for (const [name, label] of [
+			["LXGW WenKai", "霞鹜文楷"],
+			["LXGWWenKai-Regular", "霞鹜文楷"],
+			["Kaiti SC", "楷体 SC"],
+			["STKaiti", "华文楷体"],
+			["KaiTi", "楷体"],
+		]) {
+			try {
+				const font = await new FontFace(
+					"PreviewKai",
+					'local("' + name + '")',
+				).load();
+				document.fonts.add(font);
+				face.options[2].textContent = label;
+				face.options[2].disabled = false;
+				return;
+			} catch {
+				continue;
+			}
+		}
+	}
+	findKai();
 	const svg = (d) =>
 		'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
 	const sound = "M3 9v6h4l5 4V5L7 9H3M16 9q3 3 0 6M19 6q6 6 0 12";
