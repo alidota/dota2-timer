@@ -67,6 +67,3 @@ html.overlay #root {
 .hudActions button:hover:enabled {
 	background: #ffffff29;
 }
-.hudRow strong.upcoming {
-	color: #5bdebf;
-}

@@ -13,7 +13,6 @@ import (
 
 type Preferences struct {
 	Theme                                      string
-	CuesOnly                                   bool
 	Welcomed, Muted, Hidden, Tone, QuitOnClose bool
 	Volume, Opacity, Size, Position            int
 }
@@ -72,8 +71,6 @@ func (d *Desktop) preference(op, value string) error {
 		p.Theme = value
 	case "welcome":
 		p.Welcomed, err = strconv.ParseBool(value)
-	case "cues-only":
-		p.CuesOnly = !p.CuesOnly
 	case "mute":
 		p.Muted = !p.Muted
 	case "tone":

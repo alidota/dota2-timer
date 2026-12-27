@@ -188,15 +188,6 @@ export function OverlaySettings({ v, act, busy }: Controls) {
 							onChange={() => act("overlay")}
 						/>
 					</div>
-					<div className="setting">
-						持续显示倒计时
-						<Switch
-							label="持续显示倒计时"
-							checked={!v.Prefs.CuesOnly}
-							disabled={busy}
-							onChange={() => act("cues-only")}
-						/>
-					</div>
 					{(["Opacity", "Size"] as const).map((key) => (
 						<label key={key} className="setting">
 							{key === "Size" ? "浮窗大小" : "背景不透明度"}
@@ -252,8 +243,8 @@ export function OverlaySettings({ v, act, busy }: Controls) {
 							: "Ctrl+Alt+O 开关浮窗 · Ctrl+Alt+P 轮换屏幕与四角"}
 					</p>
 					<p className="hint">
-						拖动提醒行调整位置。关闭持续显示后，仅在触发时显示约 5
-						秒。浮窗会接收鼠标点击。推荐使用无边框窗口，切到其他应用时浮窗仍可能置顶。
+						拖动提醒行调整位置，按钮可控制播报。提醒触发后显示约 10
+						秒，显示时会接收鼠标点击。推荐使用无边框窗口，切到其他应用时浮窗仍可能置顶。
 					</p>
 				</>
 			)}

@@ -234,20 +234,3 @@ func TestUpgradeRuneTimings(t *testing.T) {
 		t.Fatal(err, got)
 	}
 }
-
-func TestCountdownBeyondAudioPreview(t *testing.T) {
-	c := Preset("")
-	c.Rules = c.Rules[:2]
-	c.Rules[0].Enabled = true
-	c.Rules[0].Channels = []string{"audio"}
-	c.Rules[0].Interval = 3
-	e := Engine{Config: c}
-	_, next := e.Step(active(44))
-	if len(next) != 5 || next[4].Trigger >= 90 || e.NextOverlay == nil || e.NextOverlay.Trigger != 90 {
-		t.Fatal(next, e.NextOverlay)
-	}
-	e.Break()
-	if e.NextOverlay != nil {
-		t.Fatal("stale countdown")
-	}
-}

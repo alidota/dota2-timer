@@ -51,7 +51,6 @@ export type View = {
 		Muted: boolean;
 		Hidden: boolean;
 		Tone: boolean;
-		CuesOnly: boolean;
 		Volume: number;
 		Size: number;
 		Opacity: number;

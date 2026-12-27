@@ -69,10 +69,6 @@ func (d *Desktop) publish()       { d.v.Revision++; d.emit(d.view()) }
 func (d *Desktop) view() View {
 	v := d.v
 	v.Blocked = v.Match.Blocked()
-	// A countdown is presentation only. Never enqueue it as a live cue.
-	if next := d.engine.NextOverlay; next != nil && v.Blocked == "" && !v.Prefs.CuesOnly && len(v.Overlay.Current) == 0 {
-		v.Overlay.Current = []reminder.Event{*next}
-	}
 	for _, r := range d.engine.Config.Rules {
 		if r.Enabled {
 			v.Enabled++
@@ -270,7 +266,7 @@ func (d *Desktop) Action(op, path string) error {
 	default:
 	}
 	switch op {
-	case "cues-only", "theme", "mute", "tone", "welcome", "volume", "opacity", "size", "quit-on-close":
+	case "theme", "mute", "tone", "welcome", "volume", "opacity", "size", "quit-on-close":
 		return d.preference(op, path)
 	case "pause", "resume":
 		d.v.Paused = op == "pause"

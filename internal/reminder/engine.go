@@ -192,8 +192,7 @@ type Event struct {
 func (e Event) Valid(at int) bool { return at >= e.Trigger && at <= e.Expires }
 
 type Engine struct {
-	Config      Config
-	NextOverlay *Event
+	Config Config
 
 	session uint64
 	seen    map[Key]bool
@@ -201,7 +200,7 @@ type Engine struct {
 	ready   bool
 }
 
-func (e *Engine) Break()           { e.ready = false; e.NextOverlay = nil }
+func (e *Engine) Break()           { e.ready = false }
 func (e *Engine) Replace(c Config) { e.Config = c; e.Break() }
 
 // Step returns new events and a bounded preview in the same game-time domain.
@@ -279,13 +278,5 @@ func (e *Engine) Step(s match.State) (due, next []Event) {
 		}
 		return a.Trigger - b.Trigger
 	})
-	// Audio-only reminders can fill the entire dashboard preview.
-	e.NextOverlay = nil
-	for _, item := range next {
-		if slices.Contains(item.Channels, "overlay") {
-			e.NextOverlay = &item
-			break
-		}
-	}
 	return due, next[:min(len(next), 5)]
 }

@@ -54,7 +54,7 @@ func (o *Overlay) update(s match.State, due []reminder.Event) bool {
 	for _, e := range due {
 		if slices.Contains(e.Channels, "overlay") && e.Valid(now) {
 			fresh = true
-			e.Expires = now + 4
+			e.Expires = now + 9 // Valid includes both endpoints, for ten game seconds.
 			current = append(current, e)
 		}
 	}
@@ -88,7 +88,7 @@ func (d *Desktop) DragOverlay(dx, dy int) {
 		return
 	}
 	d.mu.Lock()
-	v := d.view().Overlay
+	v := d.v.Overlay
 	scale := d.v.Prefs.Size
 	d.mu.Unlock()
 	if !v.Preview && (v.Hidden || len(v.Current) == 0) {

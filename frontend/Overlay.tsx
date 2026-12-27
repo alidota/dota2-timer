@@ -1,7 +1,6 @@
 import { Call } from "@wailsio/runtime";
 import { GripHorizontal, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { remaining } from "./clock";
 import { beginDrag } from "./drag";
 import { EventIcon } from "./EventIcon";
 import type { View } from "./main";
@@ -96,8 +95,8 @@ export function Overlay({
 					<div className="hudRow" key={`${e.ID}-${e.Target}-${e.Lead}`}>
 						<EventIcon id={e.ID} />
 						<b>{e.ID === "rune.power.late" ? "强化符" : e.Name}</b>
-						<strong className={e.Trigger > now ? "upcoming" : undefined}>
-							{remaining(e.Target - now)}
+						<strong>
+							{e.Target > now ? `${e.Target - now} 秒后` : "现在"}
 						</strong>
 					</div>
 				))
