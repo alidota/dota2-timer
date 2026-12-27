@@ -4,6 +4,20 @@
 	<meta name="viewport" content="width=device-width,initial-scale=1">
 	<title>Dota Timer · 交互预览</title>
 	<style>
+	@font-face {
+		font-family: TimerUI;
+		src: url("fonts/ui-light.woff2") format("woff2");
+		font-weight: 300;
+		font-display: swap;
+	}
+	@font-face {
+		font-family: TimerMono;
+		src: url("fonts/mono-light.woff2") format("woff2");
+		font-weight: 300;
+		font-display: swap;
+		unicode-range: U+0020-007E, U+283F;
+	}
+
 	* {
 		box-sizing: border-box;
 	}
@@ -19,11 +33,12 @@
 		margin: 0;
 		background: var(--bg);
 		color: var(--ink);
-		--code-first: "JetBrains Mono", Consolas, Menlo, "Courier New";
-		--cn: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+		--code-first: TimerMono;
+		--cn: TimerUI, "Microsoft YaHei UI", sans-serif;
 		font:
-			14px / 1.45 var(--code-first),
+			300 14px / 1.45 var(--code-first),
 			var(--cn);
+		font-synthesis: none;
 		font-variant-numeric: tabular-nums;
 		display: grid;
 		place-content: center;
@@ -129,7 +144,7 @@
 	#time {
 		font-size: 26px;
 		letter-spacing: -0.8px;
-		font-weight: 400;
+		font-weight: 300;
 	}
 	#eta {
 		color: var(--accent);
@@ -233,7 +248,7 @@
 	h2 {
 		font-size: 13px;
 		color: var(--sub);
-		font-weight: 400;
+		font-weight: 300;
 		border-top: 1px solid var(--line);
 		padding-top: 16px;
 		margin: 0 0 4px;
@@ -250,7 +265,7 @@
 		margin-left: auto;
 		color: var(--sub);
 		font-size: 13px;
-		font-weight: 400;
+		font-weight: 300;
 	}
 	.event em {
 		width: 112px;
@@ -353,7 +368,9 @@
 		background: var(--ink);
 		color: var(--paper);
 		border-radius: 50%;
-		font: 400 11px / 17px var(--code-first);
+		font:
+			300 11px / 17px var(--code-first),
+			monospace;
 		width: 17px;
 	}
 	@media (max-width: 550px) {
@@ -379,19 +396,8 @@
 		}
 	}
 
-	body[data-face="regular"] :is(h1, .event) {
-		font-weight: 400;
-	}
-	body[data-face="kai"] :is(h1, .event) {
-		font-family: var(--code-first), PreviewKai, var(--cn);
-		font-weight: 400;
-	}
-	#eta,
-	.event em {
-		font-family: var(--code-first), var(--cn);
-	}
-	.event em {
-		font-weight: 400;
+	strong {
+		font-weight: 300;
 	}
 	@media (max-width: 550px) {
 		#eta {
@@ -414,7 +420,7 @@
 				<path d="M10 2h4M18 6l2-2M12 6a8 8 0 1 0 7.8 6M12 14l5-6" />
 				<circle cx="12" cy="14" r="1" />
 			</svg><b
-				style="font-size: 15px; font-weight: 400; letter-spacing: -0.6px;"
+				style="font-size: 15px; font-weight: 300; letter-spacing: -0.6px;"
 				>Dota Timer</b
 			><span class="push" id="state"></span
 			><button id="theme" title="切换深浅色"></button>
@@ -466,41 +472,9 @@
 			<option value="5">5×</option>
 			<option value="15">15×</option>
 		</select>
-		<select id="face" aria-label="中文字体对比">
-			<option value="light">细黑</option>
-			<option value="regular">常规黑体</option>
-			<option disabled value="kai">楷体未安装</option>
-		</select>
 	</nav>
 	<script>
 	const $ = (s) => document.querySelector(s);
-	const face = $("#face");
-	face.onchange = () => {
-		document.body.dataset.face = face.value;
-	};
-	async function findKai() {
-		for (const [name, label] of [
-			["LXGW WenKai", "霞鹜文楷"],
-			["LXGWWenKai-Regular", "霞鹜文楷"],
-			["Kaiti SC", "楷体 SC"],
-			["STKaiti", "华文楷体"],
-			["KaiTi", "楷体"],
-		]) {
-			try {
-				const font = await new FontFace(
-					"PreviewKai",
-					'local("' + name + '")',
-				).load();
-				document.fonts.add(font);
-				face.options[2].textContent = label;
-				face.options[2].disabled = false;
-				return;
-			} catch {
-				continue;
-			}
-		}
-	}
-	findKai();
 	const svg = (d) =>
 		'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
 	const sound = "M3 9v6h4l5 4V5L7 9H3M16 9q3 3 0 6M19 6q6 6 0 12";
