@@ -21,6 +21,12 @@ Dota Timer 通过 Dota 2 公开的 Game State Integration（GSI）接口读取�
 2. 打开 **通用设置 → 连接诊断**。首次运行会尝试找到游戏目录并安装专用配置。看到 **GSI 配置正常** 后就可以启动游戏。
 3. 在 Dota Timer 里点 **启动 Dota 2**，会自动加入 `-gamestateintegration` 启动项。如果习惯从 Steam 启动，请按下面的方法设置一次。
 
+### Windows 提示“已保护你的电脑”
+
+当前语音版未签名。[Microsoft Defender SmartScreen](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) 可能因文件信誉不足而提示“发布者未知”。请先确认文件来自本项目的 Releases，并在下载目录的 PowerShell 中运行 `Get-FileHash .\DotaTimer-Voice.exe -Algorithm SHA256`，与对应版本发布页的 SHA-256 核对。
+
+只有在来源可信、校验一致且确认愿意运行时，才点 **更多信息 → 仍要运行**。来源不明、校验不一致或出现病毒检出提示时，请选 **不运行**。无需关闭系统防护。
+
 ### 从 Steam 启动
 
 打开 **Steam 库 → 右键 Dota 2 → 属性 → 通用 → 启动选项**，在末尾追加下面的参数。
@@ -31,7 +37,7 @@ Dota Timer 通过 Dota 2 公开的 Game State Integration（GSI）接口读取�
 
 已有的启动参数请保留，用空格隔开。例如原来有 `-perfectworld`，就写成 `-perfectworld -gamestateintegration`。Dota Timer 不会替你改写 Steam 的启动项。改完后请完全退出并重新启动游戏。
 
-进入一局标准模式的人机对战，看看概览里的时间是否和游戏同步。按默认规则，**01:40** 会收到第一条圣水符提醒，距离 **02:00** 刷符还有 20 秒。
+进入一局标准模式的人机对战，看看概览里的时间是否和游戏同步。按默认规则，**01:30** 会收到第一条圣水符提醒，距离 **02:00** 刷符还有 30 秒。
 
 > 运行环境为 Windows 10/11 x64 和 [Microsoft Edge WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/)。如需使用游戏内浮窗提醒，建议使用无边框窗口模式游玩 Dota2。
 
@@ -41,9 +47,10 @@ Dota Timer 通过 Dota 2 公开的 Game State Integration（GSI）接口读取�
 
 | 事件 | 首次提醒 | 提前量 |
 | --- | --- | --- |
-| 圣水符 | 01:40 | 20 秒 |
+| 圣水符 | 01:30 | 30 秒 |
 | 莲花 | 02:45 | 15 秒 |
-| 强化符（功能符） | 05:30 | 30 秒 |
+| 强化符（6、8 分钟） | 05:30 | 30 秒 |
+| 强化符（10 分钟起） | 09:52 | 8 秒 |
 | 智慧神龛（经验符） | 06:30 | 30 秒 |
 
 概览倒计时显示**还有多久提醒你**，游戏浮窗显示**离事件发生还有多久**。拉野、常规天亮和常规入夜默认关闭，可以单独开启。
@@ -52,6 +59,8 @@ Dota Timer 通过 Dota 2 公开的 Game State Integration（GSI）接口读取�
 | --- | --- |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>O</kbd> | 显示或隐藏游戏浮窗，不影响语音 |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>P</kbd> | 在各显示器的四个角之间切换 |
+
+实际提醒需要打开 **游戏浮窗**，并在 **提醒设置** 勾选相应事件的浮窗通道并保存。预览独立于这个开关。
 
 在 **浮窗设置** 里点 **预览浮窗**，可以拖动提醒文字来试位置。拖动只对本次运行有效。
 

@@ -89,6 +89,13 @@ func setupOverlay(app *application.App, d *Desktop) {
 				}
 				if show {
 					window.Show()
+					// A full-screen game can be above another topmost window.
+					// Raise the HUD without moving keyboard focus from the game.
+					hwnd := w32.HWND(uintptr(window.NativeWindow()))
+					raised := w32.SetWindowPos(hwnd, w32.HWND_TOPMOST, 0, 0, 0, 0, w32.SWP_NOMOVE|w32.SWP_NOSIZE|w32.SWP_NOACTIVATE)
+					slog.Info("overlay shown", "preview", v.Overlay.Preview, "rows", rows, "raised", raised)
+					// Resend after WebView2 resumes. Revision guards against stale frames.
+					emit(v)
 				} else {
 					window.Hide()
 				}

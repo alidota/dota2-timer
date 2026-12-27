@@ -6,6 +6,7 @@ import (
 	"timer/internal/reminder"
 )
 
+const TormentorNight = "tormentor.with-night"
 const Combined = "wisdom.with-rune"
 
 // Recording maps scheduled resources to the private pack's stable filenames.
@@ -78,12 +79,19 @@ func (q *Queue) Step(now time.Duration, clock int, due []reminder.Event, duratio
 	q.pending = slices.Delete(q.pending, best, best+1)
 	q.busyUntil = now + duration(e)
 	// A six-second voice would otherwise outlive the simultaneous rune cue.
-	if e.Resource == "wisdom.prepare" {
+	var partner, combined string
+	switch e.Resource {
+	case "wisdom.prepare":
+		partner, combined = "rune.power.prepare", Combined
+	case "tormentor.execute":
+		partner, combined = "night.execute", TormentorNight
+	}
+	if partner != "" {
 		for i, r := range q.pending {
-			if r.Resource == "rune.power.prepare" && r.Trigger == e.Trigger {
+			if r.Resource == partner && r.Trigger == e.Trigger {
 				q.pending = slices.Delete(q.pending, i, i+1)
 				q.CombinedCount++
-				e.Resource = Combined
+				e.Resource = combined
 				q.busyUntil += duration(r)
 				break
 			}

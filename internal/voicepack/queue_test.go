@@ -124,3 +124,11 @@ func TestNewVoiceResources(t *testing.T) {
 		t.Fatal("invalid second clip")
 	}
 }
+
+func TestNightWithTormentor(t *testing.T) {
+	var q Queue
+	got := q.Step(0, 0, []reminder.Event{event("night.execute", 50, 2), event("tormentor.execute", 80, 2)}, Preview)
+	if got == nil || got.Resource != "tormentor.with-night" || q.busyUntil != 12*time.Second || len(q.pending) != 0 {
+		t.Fatal(got, q)
+	}
+}

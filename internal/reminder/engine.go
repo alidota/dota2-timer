@@ -15,7 +15,7 @@ import (
 //go:embed defaults.json
 var defaults []byte
 
-const Version = "7.42-dev.4"
+const Version = "7.42-dev.5"
 
 type Config struct {
 	Version string
@@ -48,7 +48,7 @@ func Parse(raw string) (Config, error) {
 	var c Config
 	d := json.NewDecoder(strings.NewReader(raw))
 	d.DisallowUnknownFields()
-	if len(raw) > 256<<10 || !json.Valid([]byte(raw)) || d.Decode(&c) != nil || (c.Version != Version && c.Version != "7.42-dev.3" && c.Version != "7.42-dev.2" && c.Version != "7.42-dev.1") || len(c.Rules) > 100 {
+	if len(raw) > 256<<10 || !json.Valid([]byte(raw)) || d.Decode(&c) != nil || (c.Version != Version && c.Version != "7.42-dev.4" && c.Version != "7.42-dev.3" && c.Version != "7.42-dev.2" && c.Version != "7.42-dev.1") || len(c.Rules) > 100 {
 		return Config{}, errors.New("请检查规则版本、字段和 JSON 格式")
 	}
 	ids := map[string]bool{}
@@ -87,16 +87,42 @@ func Parse(raw string) (Config, error) {
 		}
 	}
 	if c.Version != Version {
-		upgrade(&c)
+		if c.Version != "7.42-dev.4" {
+			upgrade(&c)
+		}
+		c.Version = Version
+		upgradeRunes(&c, ids["rune.power.late"])
 	}
 	return c, nil
+}
+
+func upgradeRunes(c *Config, hasLate bool) {
+	for i := range c.Rules {
+		r := &c.Rules[i]
+		if r.ID == "rune.water" && r.Type == "list" && slices.Equal(r.Times, []int{120, 240}) && slices.Equal(r.Before, []int{20}) {
+			r.Before = []int{30}
+		}
+	}
+	if !hasLate && len(c.Rules) < 100 {
+		for i, r := range c.Rules {
+			if r.ID == "rune.power" && r.Type == "recurring" && r.Start == 360 && r.Interval == 120 && r.Until == nil && slices.Equal(r.Before, []int{30}) {
+				end := 480
+				c.Rules[i].Until = &end
+				r.ID, r.Start, r.Before = "rune.power.late", 600, []int{8}
+				r.Name = "强化符（10 分钟起）"
+				r.Channels = slices.Clone(r.Channels)
+				r.Roles = slices.Clone(r.Roles)
+				c.Rules = slices.Insert(c.Rules, i+1, r)
+				break
+			}
+		}
+	}
 }
 
 // Only replace the previous factory values. Preserve custom timings and IDs.
 func upgrade(c *Config) {
 	oldTiming := c.Version != "7.42-dev.3"
 	legacy := c.Version == "7.42-dev.1"
-	c.Version = Version
 	for i := range c.Rules {
 		r := &c.Rules[i]
 		if r.ID == "neutral" && r.Type == "recurring" && r.Start == 60 && r.Interval == 60 && r.Until == nil {

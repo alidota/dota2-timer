@@ -23,6 +23,16 @@ export function Overlay({
 	useEffect(() => {
 		if (visible) return () => endDrag.current?.();
 	}, [visible]);
+	const live = !!act && visible && !view?.Overlay.Preview;
+	useEffect(() => {
+		if (!live) return;
+		const frame = requestAnimationFrame(() => {
+			void Call.ByName("main.Desktop.Action", "overlay-live-frame", "").catch(
+				() => {},
+			);
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [live]);
 	if (!view || !visible) return null;
 	const { Preview, Current } = view.Overlay;
 	const now = view.Match.Clock ?? 0;
@@ -78,7 +88,7 @@ export function Overlay({
 				<div className="hudRow">
 					<EventIcon id="rune.water" />
 					<b>圣水符 · 预览</b>
-					<strong>20 秒后</strong>
+					<strong>30 秒后</strong>
 				</div>
 			) : (
 				Current?.map((e) => (

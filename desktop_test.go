@@ -51,11 +51,11 @@ func TestHTTPToView(t *testing.T) {
 	var v View
 	d := Desktop{emit: func(update View) { v = update }, engine: reminder.Engine{Config: reminder.Preset("")}}
 	srv := gsi.Server("test", func(p gsi.Packet) { d.advance(time.Second, &p) })
-	for _, n := range []string{"99", "100", "100"} {
+	for _, n := range []string{"89", "90", "90"} {
 		req := httptest.NewRequest("POST", "/", strings.NewReader(`{"auth":{"token":"test"},"map":{"matchid":"12","name":"dota","clock_time":`+n+`,"paused":false,"game_state":"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS"},"player":{"team_name":"radiant","activity":"playing"}}`))
 		srv.Handler.ServeHTTP(httptest.NewRecorder(), req)
 	}
-	if v.Revision != 2 || len(v.History) != 1 || v.History[0].Trigger != 100 {
+	if v.Revision != 2 || len(v.History) != 1 || v.History[0].Trigger != 90 {
 		t.Fatal(v)
 	}
 }
@@ -212,12 +212,12 @@ func TestManualPreviewYieldsToReminder(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	p.Map.Clock = new(99)
+	p.Map.Clock = new(89)
 	d.advance(time.Second, &p)
 	if !d.audition || !d.v.Overlay.Preview {
 		t.Fatal("tick interrupted preview")
 	}
-	p.Map.Clock = new(100)
+	p.Map.Clock = new(90)
 	d.advance(2*time.Second, &p)
 	if d.audition || d.v.Overlay.Preview || len(d.v.Overlay.Current) != 1 {
 		t.Fatal("live reminder blocked")

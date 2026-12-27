@@ -67,7 +67,7 @@ export function Quick({ v, act, busy }: Controls) {
 				游戏浮窗
 				<Switch
 					label="游戏浮窗"
-					checked={v.Overlay.Available && !v.Overlay.Hidden}
+					checked={v.Overlay.Available && !v.Prefs.Hidden}
 					disabled={busy || !v.Overlay.Available}
 					onChange={() => act("overlay")}
 				/>
@@ -147,7 +147,7 @@ const slots: Record<string, number> = {
 // Local display samples only. Never sent to the scheduler, audio or HUD.
 const example: Reminder[] = [
 	{ ID: "lotus", Name: "莲花", Trigger: 165, Target: 180, Lead: 15 },
-	{ ID: "rune.water", Name: "圣水符", Trigger: 225, Target: 240, Lead: 15 },
+	{ ID: "rune.water", Name: "圣水符", Trigger: 210, Target: 240, Lead: 30 },
 	{ ID: "rune.power", Name: "强化符", Trigger: 330, Target: 360, Lead: 30 },
 ];
 

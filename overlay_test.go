@@ -129,3 +129,17 @@ func TestExpandedOverlayDrag(t *testing.T) {
 		t.Fatal(calls)
 	}
 }
+
+func TestEnableLiveOverlayDuringPreview(t *testing.T) {
+	d := Desktop{emit: func(View) {}}
+	d.loadPreferences()
+	d.v.Overlay.Available = true
+	for _, op := range []string{"overlay", "overlay-preview", "overlay"} {
+		if err := d.Action(op, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if d.v.Prefs.Hidden || d.v.Overlay.Hidden || d.v.Overlay.Preview {
+		t.Fatal(d.v.Overlay)
+	}
+}

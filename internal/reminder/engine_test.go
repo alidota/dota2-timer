@@ -16,7 +16,7 @@ func TestSchedule(t *testing.T) {
 		at, count int
 		first     string
 	}{
-		{44, 0, ""}, {46, 1, "neutral.prepare"}, {46, 0, ""}, {44, 0, ""}, {45, 0, ""}, {60, 1, "neutral.execute"}, {99, 0, ""}, {100, 1, "rune.water.prepare"}, {105, 1, "neutral.prepare"}, {120, 1, "neutral.execute"}, {165, 2, "lotus.prepare"}, {330, 1, "rune.power.prepare"}, {345, 2, "lotus.prepare"}, {450, 1, "rune.power.prepare"}, {900, 1, "tormentor.execute"}, {901, 0, ""},
+		{44, 0, ""}, {46, 1, "neutral.prepare"}, {46, 0, ""}, {44, 0, ""}, {45, 0, ""}, {60, 1, "neutral.execute"}, {89, 0, ""}, {90, 1, "rune.water.prepare"}, {105, 1, "neutral.prepare"}, {120, 1, "neutral.execute"}, {165, 2, "lotus.prepare"}, {330, 1, "rune.power.prepare"}, {345, 2, "lotus.prepare"}, {450, 1, "rune.power.prepare"}, {900, 1, "tormentor.execute"}, {901, 0, ""},
 	} {
 		due, next := e.Step(active(c.at))
 		if len(due) != c.count || len(due) > 0 && due[0].Resource != c.first {
@@ -193,5 +193,44 @@ func TestNeutralOptIn(t *testing.T) {
 		if found != (at <= 480) {
 			t.Fatal(at, due)
 		}
+	}
+}
+
+func TestRuneSchedule(t *testing.T) {
+	e := Engine{Config: Preset("")}
+	for _, at := range []int{90, 210, 330, 450, 592, 712, 832, 1192} {
+		e.Step(active(at - 1))
+		due, _ := e.Step(active(at))
+		lead := 30
+		if at >= 592 {
+			lead = 8
+		}
+		if len(due) != 1 || due[0].Lead != lead || due[0].Target != at+lead {
+			t.Fatal(at, due)
+		}
+	}
+	for _, at := range []int{570, 690, 810} {
+		e.Step(active(at - 1))
+		due, _ := e.Step(active(at))
+		for _, ev := range due {
+			if ev.Resource == "rune.power.prepare" {
+				t.Fatal(ev)
+			}
+		}
+	}
+}
+
+func TestUpgradeRuneTimings(t *testing.T) {
+	c := Preset("")
+	c.Version = "7.42-dev.4"
+	c.Rules = c.Rules[1:3]
+	c.Rules[0].Before = []int{20}
+	c.Rules[1].Until = nil
+	c.Rules[1].Enabled = false
+	c.Rules[1].Channels = []string{"overlay"}
+	data, _ := json.Marshal(c)
+	got, err := Parse(string(data))
+	if err != nil || len(got.Rules) != 3 || got.Rules[0].Before[0] != 30 || *got.Rules[1].Until != 480 || got.Rules[2].Enabled || got.Rules[2].Before[0] != 8 || !reflect.DeepEqual(got.Rules[2].Channels, []string{"overlay"}) {
+		t.Fatal(err, got)
 	}
 }

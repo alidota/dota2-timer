@@ -19,6 +19,7 @@ const symbols: Record<string, LucideIcon> = {
 	neutral: PawPrint,
 	"rune.water": Droplet,
 	"rune.power": Diamond,
+	"rune.power.late": Diamond,
 	lotus: Flower2,
 	wisdom: BookOpen,
 	bounty: Coins,

@@ -1,5 +1,5 @@
 {
-  "Version": "7.42-dev.4",
+  "Version": "7.42-dev.5",
   "Rules": [
     {
       "ID": "neutral",
@@ -35,7 +35,7 @@
         "mid"
       ],
       "Before": [
-        20
+        30
       ],
       "Late": 2,
       "Priority": 50,
@@ -62,6 +62,29 @@
       ],
       "Before": [
         30
+      ],
+      "Late": 2,
+      "Priority": 85,
+      "Channels": [
+        "audio",
+        "overlay"
+      ],
+      "Enabled": true,
+      "Until": 480
+    },
+    {
+      "ID": "rune.power.late",
+      "Name": "强化符（10 分钟起）",
+      "Clip": "rune.power",
+      "Type": "recurring",
+      "Start": 600,
+      "Interval": 120,
+      "Roles": [
+        "mid",
+        "support"
+      ],
+      "Before": [
+        8
       ],
       "Late": 2,
       "Priority": 85,

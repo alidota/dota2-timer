@@ -242,6 +242,10 @@ func (d *Desktop) Action(op, path string) error {
 	if op == "folder" && d.openFolder != nil {
 		return d.openFolder()
 	}
+	if op == "overlay-live-frame" {
+		slog.Info("overlay live frame")
+		return nil
+	}
 	if op == "overlay-drag-press" {
 		slog.Info("overlay drag press")
 		return nil
@@ -301,7 +305,7 @@ func (d *Desktop) Action(op, path string) error {
 	if op == "overlay" && d.v.Overlay.Available {
 		d.v.Overlay.Preview = false
 		p := d.v.Prefs
-		p.Hidden = !d.v.Overlay.Hidden
+		p.Hidden = !p.Hidden
 		return d.savePreferences(p)
 	}
 	d.v.Message = ""

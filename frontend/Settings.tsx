@@ -183,7 +183,7 @@ export function OverlaySettings({ v, act, busy }: Controls) {
 						游戏浮窗
 						<Switch
 							label="游戏浮窗"
-							checked={!v.Overlay.Hidden}
+							checked={!v.Prefs.Hidden}
 							disabled={busy}
 							onChange={() => act("overlay")}
 						/>

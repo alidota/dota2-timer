@@ -48,6 +48,15 @@ func (d *Desktop) enableAudio(dir string) {
 		switch {
 		case d.v.Prefs.Tone:
 			clip = voicepack.Adjust(voicepack.Beep(), volume)
+		case resource == voicepack.TormentorNight:
+			first, second := load("tormentor.execute"), load("night.execute")
+			clip = voicepack.Join(first, second, volume)
+			if len(clip) == 0 {
+				clip = voicepack.Adjust(first, volume)
+			}
+			if len(clip) == 0 {
+				clip = voicepack.Adjust(second, volume)
+			}
 		case resource == voicepack.Combined:
 			clip = voicepack.Join(load("rune.power.prepare"), load("wisdom.execute"), volume)
 			if len(clip) == 0 {
