@@ -23,9 +23,9 @@ Dota Timer 通过 Dota 2 公开的 Game State Integration（GSI）接口读取�
 
 ### Windows 提示“已保护你的电脑”
 
-当前语音版未签名。[Microsoft Defender SmartScreen](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) 可能因文件信誉不足而提示“发布者未知”。请先确认文件来自本项目的 Releases，并在下载目录的 PowerShell 中运行 `Get-FileHash .\DotaTimer-Voice.exe -Algorithm SHA256`，与对应版本发布页的 SHA-256 核对。
+当前版本未签名，[Microsoft Defender SmartScreen](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) Windows 可能因文件信誉不足而提示“发布者未知”。请先确认文件来自本项目的 Releases，并在下载目录的 PowerShell 中运行 `Get-FileHash .\DotaTimer-Voice.exe -Algorithm SHA256`，与对应版本发布页的 SHA-256 核对。
 
-只有在来源可信、校验一致且确认愿意运行时，才点 **更多信息 → 仍要运行**。来源不明、校验不一致或出现病毒检出提示时，请选 **不运行**。无需关闭系统防护。
+在来源可信、校验一致时，可以点击 **更多信息 → 仍要运行** 来启动工具。
 
 ### 从 Steam 启动
 
