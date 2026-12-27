@@ -88,7 +88,7 @@ func (d *Desktop) DragOverlay(dx, dy int) {
 		return
 	}
 	d.mu.Lock()
-	v := d.v.Overlay
+	v := d.view().Overlay
 	scale := d.v.Prefs.Size
 	d.mu.Unlock()
 	if !v.Preview && (v.Hidden || len(v.Current) == 0) {

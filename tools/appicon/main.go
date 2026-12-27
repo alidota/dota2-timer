@@ -1,4 +1,4 @@
-// Command appicon renders the development D-shaped dial from a 64-unit grid.
+// Command appicon renders the countdown dial from a 64-unit grid.
 // Run from the project root. No fonts or third-party imagery are needed.
 package main
 
@@ -10,25 +10,33 @@ import (
 	"os"
 )
 
+// segment measures distance to a hand with rounded ends, from the pivot.
+func segment(x, y, u, v float64) float64 {
+	t := min(1, max(0, (x*u+y*v)/(u*u+v*v)))
+	return math.Hypot(x-t*u, y-t*v)
+}
+
 func pixel(x, y float64) color.NRGBA {
-	if math.Hypot(max(math.Abs(x-32)-17, 0), max(math.Abs(y-32)-17, 0)) > 15 {
+	x, y = x-32, y-32
+	if math.Hypot(max(math.Abs(x)-18, 0), max(math.Abs(y)-18, 0)) > 14 {
 		return color.NRGBA{}
 	}
-	t := (x + 2*y) / 192
-	bg := color.NRGBA{uint8(56 - 29*t), uint8(124 - 64*t), uint8(244 - 70*t), 255}
-	dx, dy := x-30, y-32
-	// Flat stem and circular bowl, split at two o'clock.
-	radius := math.Hypot(max(0, dx), dy)
-	if x >= 14 && radius <= 21 && (x <= 22 || radius >= 13) && !(dx > 0 && dy < 0 && math.Abs(dx+dy) < 10) {
-		return color.NRGBA{255, 255, 255, 255}
+	mint := color.NRGBA{91, 222, 191, 255}
+	white := color.NRGBA{240, 242, 245, 255}
+	// The missing eighth of the ring frames a diamond at 1:30.
+	r := math.Hypot(x, y)
+	if math.Abs(x-14.5)+math.Abs(y+14.5) <= 6.5 {
+		return mint
 	}
-	// Minute hand and pivot.
-	reach := min(15, max(0, (dx-dy)/2))
-	if math.Hypot(dx-reach, dy+reach) <= 3.3 || math.Hypot(dx, dy) <= 4.7 {
-		return color.NRGBA{96, 255, 225, 255}
+	if math.Abs(r-20.5) <= 2.6 && !(x > 0 && y < 0 && math.Abs(x+y) < 11.5) {
+		return mint
 	}
-	return bg
+	if segment(x, y, 0, -11) <= 2.4 || segment(x, y, 8, 5) <= 2.4 || r <= 3.2 {
+		return white
+	}
+	return color.NRGBA{32, 35, 41, 255}
 }
+
 func main() {
 	const size = 256
 	img := image.NewNRGBA(image.Rect(0, 0, size, size))

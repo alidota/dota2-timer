@@ -2,6 +2,8 @@ package main
 
 import (
 	"testing"
+	"time"
+	"timer/internal/gsi"
 	"timer/internal/match"
 	"timer/internal/reminder"
 )
@@ -141,5 +143,48 @@ func TestEnableLiveOverlayDuringPreview(t *testing.T) {
 	}
 	if d.v.Prefs.Hidden || d.v.Overlay.Hidden || d.v.Overlay.Preview {
 		t.Fatal(d.v.Overlay)
+	}
+}
+
+func TestLiveCountdown(t *testing.T) {
+	d := Desktop{emit: func(View) {}}
+	d.loadPreferences()
+	d.v.Overlay.Available = true
+	d.applyRules(reminder.Preset(""))
+	p, err := gsi.Decode([]byte(`{"map":{"name":"dota","clock_time":1762,"paused":false,"game_state":"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS"},"player":{"team_name":"dire","activity":"playing"}}`), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, at := range []int{1762, 1791, 1792, 1793, 1797} {
+		p.Map.Clock = new(at)
+		d.advance(time.Duration(i)*time.Second, &p)
+		v := d.Snapshot()
+		target := 1800
+		if at == 1797 {
+			target = 1920
+		}
+		if len(v.Overlay.Current) != 1 || v.Overlay.Current[0].Target != target {
+			t.Fatal(at, v.Overlay)
+		}
+		if at < 1792 && len(v.History) != 0 {
+			t.Fatal("early trigger")
+		}
+		if at == 1762 {
+			for _, want := range []int{0, 1} {
+				if err := d.Action("cues-only", ""); err != nil || len(d.Snapshot().Overlay.Current) != want {
+					t.Fatal(err, want)
+				}
+			}
+			for _, hidden := range []bool{true, false} {
+				if err := d.Action("overlay", ""); err != nil || d.Snapshot().Overlay.Hidden != hidden {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+	p.Map.Paused = new(true)
+	d.advance(6*time.Second, &p)
+	if len(d.Snapshot().Overlay.Current) != 0 {
+		t.Fatal("paused")
 	}
 }
