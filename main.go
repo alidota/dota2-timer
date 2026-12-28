@@ -11,7 +11,7 @@ import (
 	"runtime"
 )
 
-const version = "0.1.18"
+const version = "0.1.19"
 
 //go:generate go run ./tools/appicon
 //go:generate go run github.com/tc-hib/go-winres@v0.3.3 make --in tools/appicon/winres.json --arch amd64
